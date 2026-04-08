@@ -4,9 +4,10 @@ import type { Page } from '../App'
 interface LoginPageProps {
   onLogin: (details: any) => void
   navigate: (page: Page) => void
+  closeLogin?: () => void
 }
 
-export default function LoginPage({ onLogin, navigate }: LoginPageProps) {
+export default function LoginPage({ onLogin, navigate, closeLogin }: LoginPageProps) {
   const [isLogin, setIsLogin] = useState(true)
   const [formData, setFormData] = useState({
     name: '',
@@ -30,22 +31,43 @@ export default function LoginPage({ onLogin, navigate }: LoginPageProps) {
   }
 
   return (
-    <div className="login-page" style={{ 
+    <div className="login-modal-overlay" style={{ 
+      position: 'fixed',
+      top: 0, left: 0, right: 0, bottom: 0,
       display: 'flex', 
       alignItems: 'center', 
       justifyContent: 'center', 
-      minHeight: '80vh',
-      padding: '20px'
-    }}>
+      background: 'rgba(15, 23, 42, 0.4)',
+      backdropFilter: 'blur(12px)',
+      padding: '20px',
+      zIndex: 9999
+    }} onClick={closeLogin}>
       <div style={{
         background: 'var(--white)',
-        padding: '40px',
-        borderRadius: '20px',
-        boxShadow: 'var(--shadow-lg)',
+        padding: '32px 40px',
+        borderRadius: '24px',
+        boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25), 0 0 0 1px rgba(0,0,0,0.05)',
         width: '100%',
-        maxWidth: '400px'
-      }}>
-        <div style={{ textAlign: 'center', marginBottom: 30 }}>
+        maxWidth: '420px',
+        position: 'relative',
+        animation: 'modalSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1)'
+      }} onClick={e => e.stopPropagation()}>
+        
+        {closeLogin && (
+          <button 
+            onClick={closeLogin}
+            style={{
+               position: 'absolute', top: 16, right: 16, width: 32, height: 32, 
+               borderRadius: '50%', border: 'none', background: 'var(--gray-100)', 
+               cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+               color: 'var(--gray-500)', fontSize: 18
+            }}
+          >
+            ✕
+          </button>
+        )}
+
+        <div style={{ textAlign: 'center', marginBottom: 24 }}>
           <h1 style={{ fontSize: 24, fontWeight: 800, color: 'var(--gray-900)' }}>
             {isLogin ? 'Welcome Back' : 'Create Account'}
           </h1>
@@ -128,16 +150,25 @@ export default function LoginPage({ onLogin, navigate }: LoginPageProps) {
           </button>
         </div>
         
-        <div style={{ textAlign: 'center', marginTop: 20 }}>
+        <div style={{ textAlign: 'center', marginTop: 16 }}>
             <button 
                 type="button" 
-                onClick={() => navigate('home')}
+                onClick={() => {
+                  if (closeLogin) closeLogin()
+                  navigate('landing')
+                }}
                 style={{ background: 'none', border: 'none', color: 'var(--gray-500)', fontSize: 12, cursor: 'pointer', textDecoration: 'underline' }}
             >
-                Return to Dashboard
+                Return to Home
             </button>
         </div>
       </div>
+      <style>{`
+        @keyframes modalSlideIn {
+          from { opacity: 0; transform: translateY(20px) scale(0.95); filter: blur(5px); }
+          to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+        }
+      `}</style>
     </div>
   )
 }

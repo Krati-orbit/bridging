@@ -11,6 +11,7 @@ import TrendingPage from './pages/TrendingPage'
 import ResourcesPage from './pages/ResourcesPage'
 import ProfilePage from './pages/ProfilePage'
 import LoginPage from './pages/LoginPage'
+import LandingPage from './pages/LandingPage'
 
 // ===== Icons =====
 export const HomeIcon = () => (
@@ -238,6 +239,7 @@ const PAGE_TITLES: Record<Page, string> = {
 export default function App() {
   const [page, setPage] = useState<Page>('landing')
   const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [showLoginModal, setShowLoginModal] = useState(false)
   const [institutes, setInstitutes] = useState<Institute[]>(INSTITUTES)
   const [selectedInstitute, setSelectedInstitute] = useState<Institute>(INSTITUTES[0])
   const [compareList, setCompareList] = useState<number[]>([])
@@ -255,6 +257,7 @@ export default function App() {
   const handleLogin = (details: any) => {
     setIsAuthenticated(true)
     setRole(details.role === 'institute' ? 'admin' : 'user')
+    setShowLoginModal(false)
     showToast('Login successful!', 'success')
     setPage('home')
   }
@@ -269,7 +272,7 @@ export default function App() {
   const handleExploreNav = (target: Page) => {
     if (!isAuthenticated) {
       showToast('Please login to access this feature', 'error')
-      setPage('login')
+      setShowLoginModal(true)
       return;
     }
     if (role === 'admin' || exploreAccess) {
@@ -288,7 +291,12 @@ export default function App() {
     // Authentication Check for all private routes
     if (p !== 'landing' && p !== 'login' && !isAuthenticated) {
       showToast('Please login to access the platform', 'error')
-      setPage('login')
+      setShowLoginModal(true)
+      return;
+    }
+
+    if (p === 'login') {
+      setShowLoginModal(true)
       return;
     }
 
@@ -371,21 +379,11 @@ export default function App() {
 
   if (page === 'landing') {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', background: 'var(--white)', padding: 20, textAlign: 'center' }}>
-        <h1 style={{ fontSize: '32px', color: 'var(--gray-900)', marginBottom: '16px' }}>Welcome to Bridging.academy</h1>
-        <p style={{ color: 'var(--gray-600)', maxWidth: '400px', lineHeight: '1.6' }}>
-          This is a plain landing page visible to unauthenticated users. 
-          We are going to design this fully later. For now, please login to access the dashboard and features.
-        </p>
-        <button onClick={() => navigate('login')} style={{ background: 'var(--teal)', color: 'white', border: 'none', padding: '12px 24px', borderRadius: '8px', marginTop: '24px', cursor: 'pointer', fontWeight: 600 }}>
-          Go to Login
-        </button>
-      </div>
+      <>
+        <LandingPage navigate={navigate} />
+        {showLoginModal && <LoginPage onLogin={handleLogin} navigate={navigate} closeLogin={() => setShowLoginModal(false)} />}
+      </>
     )
-  }
-
-  if (page === 'login') {
-    return <LoginPage onLogin={handleLogin} navigate={navigate} />
   }
 
   return (
@@ -660,6 +658,10 @@ export default function App() {
             Compare Now
           </button>
         </div>
+      )}
+
+      {showLoginModal && (
+        <LoginPage onLogin={handleLogin} navigate={navigate} closeLogin={() => setShowLoginModal(false)} />
       )}
     </div>
   )
