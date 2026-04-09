@@ -1,0 +1,246 @@
+import { useState, useEffect } from 'react'
+import { motion } from 'framer-motion'
+import { Search, MapPin, CheckCircle2, ShieldCheck, ArrowRight, Star, GraduationCap, Building2, BookX, Zap, Users, Crosshair, BadgeCheck } from 'lucide-react'
+import Lottie from 'lottie-react'
+import type { Page } from '../App'
+
+interface LandingPageProps {
+  navigate: (page: Page) => void;
+}
+
+export default function LandingPage({ navigate }: LandingPageProps) {
+  const [showQuiz, setShowQuiz] = useState(false)
+  const [quizStep, setQuizStep] = useState(0)
+  const [currentStep, setCurrentStep] = useState(0)
+  const [typewriterText, setTypewriterText] = useState('')
+  const [typewriterIndex, setTypewriterIndex] = useState(0)
+  const [typewriterCycle, setTypewriterCycle] = useState(0)
+  const [recentActivity, setRecentActivity] = useState<Array<{name: string; location: string; time: string}>>([])
+  const headlines = ['Physics', 'IIT-JEE', 'NEET', 'UPSC']
+
+  // Typewriter Effect
+  useEffect(() => {
+    if (typewriterIndex < headlines[typewriterCycle].length) {
+      setTimeout(() => {
+        setTypewriterText(prev => prev + headlines[typewriterCycle][typewriterIndex]);
+        setTypewriterIndex(prev => prev + 1);
+      }, 100);
+    } else {
+      // Wait a bit before deleting
+      setTimeout(() => {
+        if (typewriterIndex > 0) {
+          setTypewriterText(prev => prev.slice(0, -1));
+          setTypewriterIndex(prev => prev - 1);
+        } else {
+          // Move to next headline
+          setTypewriterCycle(prev => (prev + 1) % headlines.length);
+          setTypewriterIndex(0);
+        }
+      }, 1500);
+    }
+  }, [typewriterIndex, typewriterCycle, typewriterText]);
+
+  // Recent Activity Toast (simulated)
+  useEffect(() => {
+    const locations = ['Agra', 'Delhi', 'Jaipur', 'Lucknow', 'Kanpur', 'Allahabad'];
+    const names = ['Rahul Sharma', 'Priya Gupta', 'Amit Singh', 'Sneha Patel', 'Vikram Yadav', 'Ananya Reddy'];
+    
+    const generateActivity = () => {
+      const randomName = names[Math.floor(Math.random() * names.length)];
+      const randomLocation = locations[Math.floor(Math.random() * locations.length)];
+      const minutesAgo = Math.floor(Math.random() * 30) + 1;
+      
+      return {
+        name: randomName,
+        location: randomLocation,
+        time: `${minutesAgo} min ago`
+      };
+    };
+
+    // Generate initial activities
+    const initialActivities = Array.from({ length: 3 }, () => generateActivity());
+    setRecentActivity(initialActivities);
+
+    // Generate new activity every 5-15 seconds
+    const interval = setInterval(() => {
+      setRecentActivity(prev => {
+        const newActivity = generateActivity();
+        // Keep only last 3 activities
+        const updated = [newActivity, ...prev.slice(0, 2)];
+        return updated;
+      });
+    }, Math.floor(Math.random() * 10000) + 5000); // 5-15 seconds
+
+    return () => clearInterval(interval);
+  }, []);
+
+  // Intersection Observer for How it Works section
+  useEffect(() => {
+    const observerOptions = {
+      threshold: 0.2
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const stepElement = entry.target as HTMLElement;
+          const stepIndex = parseInt(stepElement.dataset.step || '0');
+          setCurrentStep(stepIndex);
+        }
+      });
+    }, observerOptions);
+
+    const steps = document.querySelectorAll('[data-step]');
+    steps.forEach(step => observer.observe(step));
+
+    return () => observer.disconnect();
+  }, []);
+
+  const quizSteps = [
+    { question: "What is your primary goal?", options: ["JEE / Engineering", "NEET / Medical", "UPSC / Civil Services", "Foundation (Class 6-10)"] },
+    { question: "Where are you looking for coaching?", options: ["North Delhi", "South Delhi", "Gurugram", "Remote / Online"] }
+  ]
+
+  const handleNextQuiz = () => {
+    if (quizStep < quizSteps.length - 1) {
+      setQuizStep(prev => prev + 1)
+    } else {
+      setShowQuiz(false)
+      navigate('login') // Send them to login/signup once collected
+    }
+  }
+
+  // Animation variants
+  const fadeUp = {
+    hidden: { opacity: 0, y: 30 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.6 } }
+  }
+
+  const staggerContainer = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: { staggerChildren: 0.2 }
+    }
+  }
+
+  return (
+    <div className="landing-layout" style={{ background: '#f8fafc', minHeight: '100vh', width: '100%', flex: 1, fontFamily: 'Inter, sans-serif' }}>
+      <style>
+        {`
+          .landing-title { font-size: clamp(36px, 8vw, 56px); line-height: 1.15; font-weight: 900; color: #0f172a; margin-bottom: 24px; letter-spacing: -1px; }
+          .landing-subtitle { font-size: clamp(16px, 4vw, 18px); color: #64748b; line-height: 1.6; margin-bottom: 40px; max-width: 800px; margin-left: auto; margin-right: auto; }
+          .section-padding { padding: 100px 20px; }
+          .header-nav a { display: none; }
+          .header-padding { padding: 16px 16px; width: 100%; box-sizing: border-box; }
+          .trust-grid { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 32px; }
+          .trust-item { display: flex; align-items: center; gap: 16px; justify-content: flex-start; width: 100%; }
+          .final-cta-padding { padding: 120px 20px; }
+          .final-cta-title { font-size: clamp(32px, 8vw, 48px); font-weight: 900; margin-bottom: 24px; line-height: 1.1; }
+          .responsive-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px; width: 100%; }
+          .quiz-card { padding: 32px; border-radius: 24px; }
+          .container-max { max-width: 1200px; margin: 0 auto; width: 100%; }
+
+
+          @media (min-width: 768px) {
+            .header-nav a { display: inline-block; }
+            .header-padding { padding: 16px 24px; }
+            .trust-item { width: auto; justify-content: center; }
+          }
+          
+          @media (max-width: 768px) {
+            .section-padding { padding: 60px 16px; }
+            .final-cta-padding { padding: 80px 16px; }
+            .trust-grid { flex-direction: column; align-items: flex-start; gap: 24px; }
+            .responsive-grid { grid-template-columns: 1fr; gap: 24px; }
+            .quiz-card { padding: 24px 16px; }
+          }
+        `}
+      </style>
+      
+      {/* Sticky Header */}
+      <header className="header-padding" style={{
+        position: 'sticky', top: 0, zIndex: 50, background: 'rgba(255, 255, 255, 0.8)', 
+        backdropFilter: 'blur(12px)', borderBottom: '1px solid rgba(0,0,0,0.05)',
+        padding: '16px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: '20px', color: '#0f172a' }}>
+          <div style={{ background: '#4f46e5', color: 'white', padding: '6px', borderRadius: '8px' }}>
+            <MapPin size={20} />
+          </div>
+          CoachingFinder
+        </div>
+        <nav className="header-nav" style={{ display: 'flex', gap: '32px', alignItems: 'center' }}>
+          <a href="#how-it-works" style={{ color: '#475569', textDecoration: 'none', fontWeight: 500, fontSize: '15px' }}>How it Works</a>
+          <a href="#institutes" style={{ color: '#475569', textDecoration: 'none', fontWeight: 500, fontSize: '15px' }}>For Institutes</a>
+          <button 
+            onClick={() => navigate('login')}
+            style={{ 
+              background: '#4f46e5', color: 'white', border: 'none', 
+              padding: '10px 20px', borderRadius: '50px', fontWeight: 600, 
+              cursor: 'pointer', transition: 'all 0.2s', boxShadow: '0 4px 14px rgba(79, 70, 229, 0.3)'
+            }}
+          >
+            Get Started
+          </button>
+        </nav>
+      </header>
+
+      {/* Hero Section */}
+      <section className="section-padding" style={{ textAlign: 'center', position: 'relative', overflow: 'hidden', width: '100%' }}>
+        <div style={{ position: 'absolute', top: '-10%', left: '50%', transform: 'translateX(-50%)', width: '100%', height: '100%', background: 'radial-gradient(circle, rgba(79, 70, 229, 0.1) 0%, rgba(248, 250, 252, 0) 70%)', zIndex: 0 }} />
+        {/* Floating Cards */}
+        <div className="floating-cards" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 0 }}>
+          <motion.div 
+            initial={{ y: 0, rotate: 0 }}
+            animate={{ y: [-10, 10, 0], rotate: [-5, 5, 0], transition: { duration: 6, repeat: Infinity, ease: "easeInOut" } }}
+            style={{ position: 'absolute', top: '20%', left: '10%', width: '80px', height: '80px', background: 'rgba(79, 70, 229, 0.15)', borderRadius: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(10px)' }}
+          >
+            <BadgeCheck size={32} color="#4f46e5" />
+          </motion.div>
+          
+          <motion.div 
+            initial={{ y: 0, rotate: 0 }}
+            animate={{ y: [15, -15, 0], rotate: [3, -3, 0], transition: { duration: 8, repeat: Infinity, ease: "easeInOut" } }}
+            style={{ position: 'absolute', top: '40%', right: '15%', width: '90px', height: '90px', background: 'rgba(16, 185, 129, 0.15)', borderRadius: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(10px)' }}
+          >
+            <MapPin size={32} color="#10b981" />
+          </motion.div>
+          
+          <motion.div 
+            initial={{ y: 0, rotate: 0 }}
+            animate={{ y: [-20, 20, 0], rotate: [-8, 8, 0], transition: { duration: 7, repeat: Infinity, ease: "easeInOut" } }}
+            style={{ position: 'absolute', bottom: '15%', left: '20%', width: '70px', height: '70px', background: 'rgba(245, 158, 11, 0.15)', borderRadius: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(10px)' }}
+          >
+            <GraduationCap size={32} color="#f59e0b" />
+          </motion.div>
+        </div>
+        
+        <motion.div initial="hidden" animate="visible" variants={staggerContainer} style={{ position: 'relative', zIndex: 1, maxWidth: '1000px', margin: '0 auto' }}>
+          <motion.div variants={fadeUp} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'rgba(79, 70, 229, 0.1)', color: '#4f46e5', padding: '6px 16px', borderRadius: '20px', fontSize: '14px', fontWeight: 600, marginBottom: '24px' }}>
+            <Star size={16} fill="#4f46e5" /> India's #1 Coaching Discovery Platform
+          </motion.div>
+          
+          {/* Typewriter Effect Headline */}
+          <motion.h1 variants={fadeUp} className="landing-title" style={{ position: 'relative', display: 'inline-block' }}>
+            Finding the Right Coaching <br/>shouldn't be a <span style={{ color: '#4f46e5' }}>{typewriterText}</span>.
+          </motion.h1>
+          
+          <motion.p variants={fadeUp} className="landing-subtitle">
+            Compare verified institutes in your area, book free demo classes, and secure your future with India's most trusted coaching portal.
+          </motion.p>
+          <motion.div variants={fadeUp}>
+            {!showQuiz ? (
+              <button 
+                onClick={() => setShowQuiz(true)}
+                style={{ 
+                  background: '#4f46e5', color: 'white', border: 'none', 
+                  padding: '16px 32px', borderRadius: '50px', fontSize: '18px', fontWeight: 700, 
+                  cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px',
+                  boxShadow: '0 10px 25px rgba(79, 70, 229, 0.4)', transition: 'transform 0.2s'
+                }}
+                onMouseOver={(e) => e.currentTarget.style.transform = 'translateY(-2px) scale(1.05)'}
+                onMouseOut={(e) => e.currentTarget.style.transform = 'translateY(0) scale(1)'}
+              >
+                Start Discovery <ArrowRight size={20} />
+              </button>

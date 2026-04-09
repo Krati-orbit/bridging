@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import type { Page } from '../App'
 
 interface LoginPageProps {
@@ -22,7 +23,6 @@ export default function LoginPage({ onLogin, navigate, closeLogin }: LoginPagePr
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    // Simplified validation (in real app, use auth service)
     if (!formData.email || !formData.password || (!isLogin && !formData.name)) {
       alert("Please fill all required fields")
       return
@@ -31,30 +31,44 @@ export default function LoginPage({ onLogin, navigate, closeLogin }: LoginPagePr
   }
 
   return (
-    <div className="login-modal-overlay" style={{ 
-      position: 'fixed',
-      top: 0, left: 0, right: 0, bottom: 0,
-      display: 'flex', 
-      alignItems: 'center', 
-      justifyContent: 'center', 
-      background: 'rgba(15, 23, 42, 0.4)',
-      backdropFilter: 'blur(12px)',
-      padding: '20px',
-      zIndex: 9999
-    }} onClick={closeLogin}>
-      <div style={{
-        background: 'var(--white)',
-        padding: '32px 40px',
-        borderRadius: '24px',
-        boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25), 0 0 0 1px rgba(0,0,0,0.05)',
-        width: '100%',
-        maxWidth: '420px',
-        position: 'relative',
-        animation: 'modalSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1)'
-      }} onClick={e => e.stopPropagation()}>
+    <motion.div 
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="login-modal-overlay" 
+      style={{ 
+        position: 'fixed',
+        top: 0, left: 0, right: 0, bottom: 0,
+        display: 'flex', 
+        alignItems: 'center', 
+        justifyContent: 'center', 
+        background: 'rgba(15, 23, 42, 0.4)',
+        backdropFilter: 'blur(12px)',
+        padding: '20px',
+        zIndex: 9999
+      }} 
+      onClick={closeLogin}
+    >
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.9, y: 20, filter: 'blur(10px)' }}
+        animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
+        transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+        style={{
+          background: 'var(--white)',
+          padding: '32px 40px',
+          borderRadius: '24px',
+          boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25), 0 0 0 1px rgba(0,0,0,0.05)',
+          width: '100%',
+          maxWidth: '420px',
+          position: 'relative',
+        }} 
+        onClick={e => e.stopPropagation()}
+      >
         
         {closeLogin && (
-          <button 
+          <motion.button 
+            whileHover={{ scale: 1.1, backgroundColor: 'var(--gray-200)' }}
+            whileTap={{ scale: 0.9 }}
             onClick={closeLogin}
             style={{
                position: 'absolute', top: 16, right: 16, width: 32, height: 32, 
@@ -64,7 +78,7 @@ export default function LoginPage({ onLogin, navigate, closeLogin }: LoginPagePr
             }}
           >
             ✕
-          </button>
+          </motion.button>
         )}
 
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
@@ -77,66 +91,82 @@ export default function LoginPage({ onLogin, navigate, closeLogin }: LoginPagePr
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {!isLogin && (
-            <div className="form-group">
-              <label>Full Name</label>
-              <input 
-                type="text" 
-                name="name"
-                placeholder="John Doe" 
-                value={formData.name}
-                onChange={handleChange}
-                style={{ width: '100%', padding: '12px', border: '1px solid #e2e8f0', borderRadius: '8px' }}
-              />
-            </div>
-          )}
+          <AnimatePresence mode="popLayout">
+            {!isLogin && (
+              <motion.div 
+                initial={{ opacity: 0, height: 0, y: -10 }}
+                animate={{ opacity: 1, height: 'auto', y: 0 }}
+                exit={{ opacity: 0, height: 0, y: -10 }}
+                className="form-group"
+              >
+                <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--gray-700)', marginBottom: 6, display: 'block' }}>Full Name</label>
+                <input 
+                  type="text" 
+                  name="name"
+                  placeholder="John Doe" 
+                  value={formData.name}
+                  onChange={handleChange}
+                  style={{ width: '100%', padding: '12px', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: 14 }}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
           
           <div className="form-group">
-            <label>Email Address</label>
+            <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--gray-700)', marginBottom: 6, display: 'block' }}>Email Address</label>
             <input 
               type="email" 
               name="email"
               placeholder="you@example.com" 
               value={formData.email}
               onChange={handleChange}
-              style={{ width: '100%', padding: '12px', border: '1px solid #e2e8f0', borderRadius: '8px' }}
+              style={{ width: '100%', padding: '12px', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: 14 }}
             />
           </div>
 
           <div className="form-group">
-            <label>Password</label>
+            <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--gray-700)', marginBottom: 6, display: 'block' }}>Password</label>
             <input 
               type="password" 
               name="password"
               placeholder="••••••••" 
               value={formData.password}
               onChange={handleChange}
-              style={{ width: '100%', padding: '12px', border: '1px solid #e2e8f0', borderRadius: '8px' }}
+              style={{ width: '100%', padding: '12px', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: 14 }}
             />
           </div>
 
-          {!isLogin && (
-            <div className="form-group">
-              <label>I am a...</label>
-              <select 
-                name="role" 
-                value={formData.role} 
-                onChange={handleChange}
-                style={{ width: '100%', padding: '12px', border: '1px solid #e2e8f0', borderRadius: '8px' }}
+          <AnimatePresence mode="popLayout">
+            {!isLogin && (
+              <motion.div 
+                initial={{ opacity: 0, height: 0, y: -10 }}
+                animate={{ opacity: 1, height: 'auto', y: 0 }}
+                exit={{ opacity: 0, height: 0, y: -10 }}
+                className="form-group"
               >
-                <option value="student">Student / Parent</option>
-                <option value="institute">Coaching Institute</option>
-              </select>
-            </div>
-          )}
+                <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--gray-700)', marginBottom: 6, display: 'block' }}>I am a...</label>
+                <select 
+                  name="role" 
+                  value={formData.role} 
+                  onChange={handleChange}
+                  style={{ width: '100%', padding: '12px', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: 14, background: 'white' }}
+                >
+                  <option value="student">Student / Parent</option>
+                  <option value="institute">Coaching Institute</option>
+                </select>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-          <button 
+          <motion.button 
+            whileHover={{ scale: 1.02, translateY: -2 }}
+            whileTap={{ scale: 0.98 }}
             type="submit" 
             className="btn-primary" 
             style={{ width: '100%', padding: '14px', marginTop: '10px' }}
           >
             {isLogin ? 'Sign In' : 'Create Account'}
-          </button>
+          </motion.button>
         </form>
 
         <div style={{ textAlign: 'center', marginTop: 24, fontSize: 13, color: 'var(--gray-600)' }}>
@@ -162,13 +192,7 @@ export default function LoginPage({ onLogin, navigate, closeLogin }: LoginPagePr
                 Return to Home
             </button>
         </div>
-      </div>
-      <style>{`
-        @keyframes modalSlideIn {
-          from { opacity: 0; transform: translateY(20px) scale(0.95); filter: blur(5px); }
-          to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
-        }
-      `}</style>
-    </div>
+      </motion.div>
+    </motion.div>
   )
 }

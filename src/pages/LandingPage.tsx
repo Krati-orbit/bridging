@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Search, MapPin, CheckCircle2, ShieldCheck, ArrowRight, Star, GraduationCap, Building2, BookX, Zap, Users, Crosshair, BadgeCheck } from 'lucide-react'
+import Lottie from 'lottie-react'
 import type { Page } from '../App'
+import { FloatingElements } from '../components/FloatingElements'
 
 interface LandingPageProps {
   navigate: (page: Page) => void;
@@ -10,6 +12,90 @@ interface LandingPageProps {
 export default function LandingPage({ navigate }: LandingPageProps) {
   const [showQuiz, setShowQuiz] = useState(false)
   const [quizStep, setQuizStep] = useState(0)
+  const [currentStep, setCurrentStep] = useState(0)
+  const [typewriterText, setTypewriterText] = useState('')
+  const [typewriterIndex, setTypewriterIndex] = useState(0)
+  const [typewriterCycle, setTypewriterCycle] = useState(0)
+  const [recentActivity, setRecentActivity] = useState<Array<{name: string; location: string; time: string}>>([])
+  const headlines = ['Physics', 'IIT-JEE', 'NEET', 'UPSC']
+
+  // Typewriter Effect
+  useEffect(() => {
+    if (typewriterIndex < headlines[typewriterCycle].length) {
+      setTimeout(() => {
+        setTypewriterText(prev => prev + headlines[typewriterCycle][typewriterIndex]);
+        setTypewriterIndex(prev => prev + 1);
+      }, 100);
+    } else {
+      // Wait a bit before deleting
+      setTimeout(() => {
+        if (typewriterIndex > 0) {
+          setTypewriterText(prev => prev.slice(0, -1));
+          setTypewriterIndex(prev => prev - 1);
+        } else {
+          // Move to next headline
+          setTypewriterCycle(prev => (prev + 1) % headlines.length);
+          setTypewriterIndex(0);
+        }
+      }, 1500);
+    }
+  }, [typewriterIndex, typewriterCycle, typewriterText]);
+
+  // Recent Activity Toast (simulated)
+  useEffect(() => {
+    const locations = ['Agra', 'Delhi', 'Jaipur', 'Lucknow', 'Kanpur', 'Allahabad'];
+    const names = ['Rahul Sharma', 'Priya Gupta', 'Amit Singh', 'Sneha Patel', 'Vikram Yadav', 'Ananya Reddy'];
+    
+    const generateActivity = () => {
+      const randomName = names[Math.floor(Math.random() * names.length)];
+      const randomLocation = locations[Math.floor(Math.random() * locations.length)];
+      const minutesAgo = Math.floor(Math.random() * 30) + 1;
+      
+      return {
+        name: randomName,
+        location: randomLocation,
+        time: `${minutesAgo} min ago`
+      };
+    };
+
+    // Generate initial activities
+    const initialActivities = Array.from({ length: 3 }, () => generateActivity());
+    setRecentActivity(initialActivities);
+
+    // Generate new activity every 5-15 seconds
+    const interval = setInterval(() => {
+      setRecentActivity(prev => {
+        const newActivity = generateActivity();
+        // Keep only last 3 activities
+        const updated = [newActivity, ...prev.slice(0, 2)];
+        return updated;
+      });
+    }, Math.floor(Math.random() * 10000) + 5000); // 5-15 seconds
+
+    return () => clearInterval(interval);
+  }, []);
+
+  // Intersection Observer for How it Works section
+  useEffect(() => {
+    const observerOptions = {
+      threshold: 0.2
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const stepElement = entry.target as HTMLElement;
+          const stepIndex = parseInt(stepElement.dataset.step || '0');
+          setCurrentStep(stepIndex);
+        }
+      });
+    }, observerOptions);
+
+    const steps = document.querySelectorAll('[data-step]');
+    steps.forEach(step => observer.observe(step));
+
+    return () => observer.disconnect();
+  }, []);
 
   const quizSteps = [
     { question: "What is your primary goal?", options: ["JEE / Engineering", "NEET / Medical", "UPSC / Civil Services", "Foundation (Class 6-10)"] },
@@ -88,74 +174,104 @@ export default function LandingPage({ navigate }: LandingPageProps) {
         <nav className="header-nav" style={{ display: 'flex', gap: '32px', alignItems: 'center' }}>
           <a href="#how-it-works" style={{ color: '#475569', textDecoration: 'none', fontWeight: 500, fontSize: '15px' }}>How it Works</a>
           <a href="#institutes" style={{ color: '#475569', textDecoration: 'none', fontWeight: 500, fontSize: '15px' }}>For Institutes</a>
-          <button 
+          <motion.button 
+            whileHover={{ scale: 1.05, backgroundColor: '#4338ca' }}
+            whileTap={{ scale: 0.95 }}
             onClick={() => navigate('login')}
             style={{ 
               background: '#4f46e5', color: 'white', border: 'none', 
-              padding: '10px 20px', borderRadius: '50px', fontWeight: 600, 
+              padding: '10px 24px', borderRadius: '50px', fontWeight: 600, 
               cursor: 'pointer', transition: 'all 0.2s', boxShadow: '0 4px 14px rgba(79, 70, 229, 0.3)'
             }}
           >
             Get Started
-          </button>
+          </motion.button>
         </nav>
       </header>
 
       {/* Hero Section */}
       <section className="section-padding" style={{ textAlign: 'center', position: 'relative', overflow: 'hidden', width: '100%' }}>
         <div style={{ position: 'absolute', top: '-10%', left: '50%', transform: 'translateX(-50%)', width: '100%', height: '100%', background: 'radial-gradient(circle, rgba(79, 70, 229, 0.1) 0%, rgba(248, 250, 252, 0) 70%)', zIndex: 0 }} />
+        {/* Interactive Floating Stickers */}
+        <FloatingElements />
+
+        
         <motion.div initial="hidden" animate="visible" variants={staggerContainer} style={{ position: 'relative', zIndex: 1, maxWidth: '1000px', margin: '0 auto' }}>
           <motion.div variants={fadeUp} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'rgba(79, 70, 229, 0.1)', color: '#4f46e5', padding: '6px 16px', borderRadius: '20px', fontSize: '14px', fontWeight: 600, marginBottom: '24px' }}>
             <Star size={16} fill="#4f46e5" /> India's #1 Coaching Discovery Platform
           </motion.div>
-          <motion.h1 variants={fadeUp} className="landing-title">
-            Finding the Right Coaching <br/>shouldn't be a <span style={{ color: '#4f46e5' }}>Struggle.</span>
+          
+          {/* Typewriter Effect Headline */}
+          <motion.h1 variants={fadeUp} className="landing-title" style={{ position: 'relative', display: 'inline-block' }}>
+            Finding the Right Coaching <br/>shouldn't be a <span style={{ color: '#4f46e5' }}>{typewriterText}</span>.
           </motion.h1>
+          
           <motion.p variants={fadeUp} className="landing-subtitle">
             Compare verified institutes in your area, book free demo classes, and secure your future with India's most trusted coaching portal.
           </motion.p>
           <motion.div variants={fadeUp}>
             {!showQuiz ? (
-              <button 
+              <motion.button 
+                whileHover={{ scale: 1.05, y: -2 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => setShowQuiz(true)}
                 style={{ 
                   background: '#4f46e5', color: 'white', border: 'none', 
                   padding: '16px 32px', borderRadius: '50px', fontSize: '18px', fontWeight: 700, 
                   cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px',
-                  boxShadow: '0 10px 25px rgba(79, 70, 229, 0.4)', transition: 'transform 0.2s'
+                  boxShadow: '0 10px 25px rgba(79, 70, 229, 0.4)'
                 }}
-                onMouseOver={(e) => e.currentTarget.style.transform = 'translateY(-2px)'}
-                onMouseOut={(e) => e.currentTarget.style.transform = 'translateY(0)'}
               >
                 Start Discovery <ArrowRight size={20} />
-              </button>
+              </motion.button>
             ) : (
-              <motion.div 
-                initial={{ opacity: 0, scale: 0.95 }} 
-                animate={{ opacity: 1, scale: 1 }} 
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
                 className="quiz-card"
-                style={{ background: 'white', boxShadow: '0 20px 40px rgba(0,0,0,0.08)', maxWidth: '400px', margin: '0 auto', textAlign: 'left' }}
+                style={{
+                  background: 'rgba(255, 255, 255, 0.8)' ,
+                  backdropFilter: 'blur(20px)' ,
+                  border: '1px solid rgba(255, 255, 255, 0.2)' ,
+                  boxShadow: '0 20px 40px rgba(0,0,0,0.08)' ,
+                  maxWidth: '400px' ,
+                  margin: '0 auto' ,
+                  textAlign: 'left' ,
+                  borderRadius: '24px'
+                }}
               >
+                {/* Glassmorphism Effect on Quiz Card */}
                 <div style={{ fontSize: '14px', color: '#64748b', marginBottom: '8px', fontWeight: 600 }}>Step {quizStep + 1} of 2</div>
                 <h3 style={{ fontSize: '20px', color: '#0f172a', marginBottom: '20px', fontWeight: 700 }}>{quizSteps[quizStep].question}</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   {quizSteps[quizStep].options.map((opt, i) => (
-                    <button 
+                    <motion.button 
                       key={i} 
+                      whileHover={{ scale: 1.02, x: 5, backgroundColor: 'rgba(224, 231, 255, 0.9)', borderColor: '#4f46e5', color: '#4f46e5' }}
+                      whileTap={{ scale: 0.98 }}
                       onClick={handleNextQuiz}
-                      style={{ background: '#f1f5f9', border: '1px solid transparent', padding: '16px', borderRadius: '12px', textAlign: 'left', fontWeight: 500, color: '#334155', cursor: 'pointer', transition: 'all 0.2s' }}
-                      onMouseOver={(e) => { e.currentTarget.style.background = '#e0e7ff'; e.currentTarget.style.borderColor = '#4f46e5'; e.currentTarget.style.color = '#4f46e5' }}
-                      onMouseOut={(e) => { e.currentTarget.style.background = '#f1f5f9'; e.currentTarget.style.borderColor = 'transparent'; e.currentTarget.style.color = '#334155' }}
+                      style={{ 
+                        background: 'rgba(241, 245, 249, 0.8)', 
+                        backdropFilter: 'blur(10px)',
+                        border: '1px solid transparent', 
+                        padding: '16px', 
+                        borderRadius: '12px', 
+                        textAlign: 'left', 
+                        fontWeight: 500, 
+                        color: '#334155', 
+                        cursor: 'pointer', 
+                        transition: 'all 0.2s'
+                      }}
                     >
                       {opt}
-                    </button>
+                    </motion.button>
                   ))}
                 </div>
               </motion.div>
             )}
-          </motion.div>
         </motion.div>
-      </section>
+      </motion.div>
+    </section>
 
       {/* Problem vs Solution */}
       <section className="section-padding" style={{ background: 'white', width: '100%' }}>
@@ -204,27 +320,123 @@ export default function LandingPage({ navigate }: LandingPageProps) {
             <p className="landing-subtitle" style={{ color: '#94a3b8' }}>Your dream score is just a few clicks away.</p>
           </div>
 
-          <div className="responsive-grid">
-            {[
-              { icon: <Search size={32} />, title: "1. Search", desc: "Enter your area and academic goals. We scan our extensive database of top-tier institutes." },
-              { icon: <Crosshair size={32} />, title: "2. Compare", desc: "Evaluate options side-by-side. Compare fees, faculty experience, past results, and genuine student reviews." },
-              { icon: <GraduationCap size={32} />, title: "3. Book & Learn", desc: "Secure your seat for a free demo class instantly without any upfront payment or hassle." }
-            ].map((step, idx) => (
-              <motion.div 
-                key={idx}
-                initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-50px" }} variants={{ hidden: { opacity: 0, y: 30 }, visible: { opacity: 1, y: 0, transition: { delay: idx * 0.2, duration: 0.6 } } }}
-                style={{ 
-                  background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', 
-                  padding: '40px 32px', borderRadius: '24px', backdropFilter: 'blur(10px)', textAlign: 'center' 
-                }}
-              >
-                <div style={{ background: '#4f46e5', width: '64px', height: '64px', borderRadius: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px', color: 'white' }}>
-                  {step.icon}
-                </div>
-                <h3 style={{ fontSize: '22px', fontWeight: 700, marginBottom: '12px' }}>{step.title}</h3>
-                <p style={{ color: '#94a3b8', lineHeight: 1.6 }}>{step.desc}</p>
-              </motion.div>
-            ))}
+          {/* Interactive Timeline */}
+          <div style={{ position: 'relative', maxWidth: '1000px', margin: '0 auto' }}>
+            {/* Vertical Line */}
+            <div style={{ 
+              position: 'absolute', 
+              left: '50%', 
+              top: '0', 
+              bottom: '0', 
+              width: '4px', 
+              background: 'linear-gradient(to bottom, transparent, rgba(79, 70, 229, 0.3), transparent)', 
+              transform: 'translateX(-50%)',
+              zIndex: 0
+            }} />
+            
+             {/* Timeline Items */}
+            <div className="responsive-grid" style={{ position: 'relative', zIndex: 1, display: 'grid', gap: '32px' }}>
+              {[
+                { 
+                  icon: <Search size={32} />, 
+                  title: "1. Search", 
+                  desc: "Enter your area and academic goals. We scan our extensive database of top-tier institutes.",
+                  lottieUrl: "https://assets5.lottiefiles.com/packages/lf20_jcikwtux.json"
+                },
+                { 
+                  icon: <Crosshair size={32} />, 
+                  title: "2. Compare", 
+                  desc: "Evaluate options side-by-side. Compare fees, faculty experience, past results, and genuine student reviews.",
+                  lottieUrl: "https://assets2.lottiefiles.com/packages/lf20_usmfx6pp.json"
+                },
+                { 
+                  icon: <GraduationCap size={32} />, 
+                  title: "3. Book & Learn", 
+                  desc: "Secure your seat for a free demo class instantly without any upfront payment or hassle.",
+                  lottieUrl: "https://assets4.lottiefiles.com/packages/lf20_xiwsedka.json"
+                }
+              ].map((step, idx) => (
+                <motion.div 
+                  key={idx}
+                  data-step={idx}
+                  initial="hidden" 
+                  whileInView="visible" 
+                  viewport={{ once: true, margin: "-100px" }}
+                  variants={{ 
+                    hidden: { opacity: 0, y: 50, scale: 0.95 }, 
+                    visible: { 
+                      opacity: 1, 
+                      y: 0, 
+                      scale: 1, 
+                      transition: { 
+                        delay: idx * 0.2, 
+                        duration: 0.8,
+                        type: "spring",
+                        stiffness: 300,
+                        damping: 20
+                      } 
+                    } 
+                  }}
+                  style={{ 
+                    position: 'relative',
+                    background: `rgba(255,255,255,${currentStep === idx ? 0.08 : 0.03})`, 
+                    border: `1px solid rgba(255,255,255,${currentStep === idx ? 0.3 : 0.1})`, 
+                    borderRadius: '24px', 
+                    padding: '40px 32px', 
+                    backdropFilter: 'blur(10px)', 
+                    textAlign: 'center',
+                    boxShadow: `${currentStep === idx ? '0 0 30px rgba(79, 70, 229, 0.4)' : 'none'}`,
+                    transition: 'all 0.4s ease'
+                  }}
+                >
+                  <div style={{ 
+                    position: 'relative', 
+                    background: '#4f46e5', 
+                    width: '64px', 
+                    height: '64px', 
+                    borderRadius: '16px', 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center', 
+                    margin: '0 auto 24px', 
+                    color: 'white',
+                    boxShadow: `${currentStep === idx ? '0 0 15px rgba(79, 70, 229, 0.6)' : 'none'}`
+                  }}>
+                    {step.icon}
+                  </div>
+                  
+                  {/* Lottie Animation safety check */}
+                  {currentStep === idx && typeof step.lottieUrl === 'object' && (
+                    <Lottie 
+                      animationData={step.lottieUrl} 
+                      loop 
+                      autoplay 
+                      style={{ 
+                        width: 80, 
+                        height: 80, 
+                        margin: '16px auto' 
+                      }} 
+                    />
+                  )}
+                  
+                  <h3 style={{ 
+                    fontSize: '22px', 
+                    fontWeight: 700, 
+                    marginBottom: '12px',
+                    color: `${currentStep === idx ? 'white' : '#94a3b8'}`
+                  }}>
+                    {step.title}
+                  </h3>
+                  <p style={{ 
+                    color: '#94a3b8', 
+                    lineHeight: 1.6,
+                    opacity: `${currentStep === idx ? 1 : 0.8}`
+                  }}>
+                    {step.desc}
+                  </p>
+                </motion.div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
@@ -280,15 +492,57 @@ export default function LandingPage({ navigate }: LandingPageProps) {
         </motion.div>
       </section>
       
-      {/* Footer */}
-      <footer style={{ background: '#0f172a', padding: '40px 20px', textAlign: 'center', color: '#475569', fontSize: '14px' }}>
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '24px', marginBottom: '20px' }}>
-          <a href="#" style={{ color: '#94a3b8', textDecoration: 'none' }}>Privacy Policy</a>
-          <a href="#" style={{ color: '#94a3b8', textDecoration: 'none' }}>Terms of Service</a>
-          <a href="#" style={{ color: '#94a3b8', textDecoration: 'none' }}>Contact Us</a>
-        </div>
-        &copy; {new Date().getFullYear()} CoachingFinder. All rights reserved.
-      </footer>
+       {/* Recent Activity Toast */}
+       <div style={{ 
+         position: 'fixed', 
+         bottom: '20px', 
+         right: '20px', 
+         display: 'flex', 
+         flexDirection: 'column', 
+         gap: '10px', 
+         zIndex: 1000 
+       }}>
+         {recentActivity.map((activity, index) => (
+           <motion.div
+             key={index}
+             initial={{ x: '100%', opacity: 0 }}
+             animate={{ x: 0, opacity: 1, transition: { type: 'spring', stiffness: 300, damping: 20 } }}
+             exit={{ x: '100%', opacity: 0, transition: { type: 'spring', stiffness: 300, damping: 20 } }}
+             style={{
+               background: 'rgba(15, 23, 42, 0.9)',
+               backdropFilter: 'blur(20px)',
+               border: '1px solid rgba(255, 255, 255, 0.1)',
+               color: '#e2e8f0',
+               padding: '12px 16px',
+               borderRadius: '12px',
+               display: 'flex',
+               alignItems: 'center',
+               gap: '12px',
+               maxWidth: '280px',
+               fontSize: '14px',
+               boxShadow: '0 10px 30px rgba(0,0,0,0.3)'
+             }}
+           >
+             <MapPin size={18} color="#10b981" />
+             <div>
+               <div style={{ fontWeight: 600, color: 'white' }}>{activity.name}</div>
+               <div style={{ opacity: 0.8, fontSize: '13px' }}>
+                 Just booked a demo in {activity.location} <span style={{ margin: '0 4px' }}>•</span> {activity.time}
+               </div>
+             </div>
+           </motion.div>
+         ))}
+       </div>
+
+       {/* Footer */}
+       <footer style={{ background: '#0f172a', padding: '40px 20px', textAlign: 'center', color: '#475569', fontSize: '14px' }}>
+         <div style={{ display: 'flex', justifyContent: 'center', gap: '24px', marginBottom: '20px' }}>
+           <a href="#" style={{ color: '#94a3b8', textDecoration: 'none' }}>Privacy Policy</a>
+           <a href="#" style={{ color: '#94a3b8', textDecoration: 'none' }}>Terms of Service</a>
+           <a href="#" style={{ color: '#94a3b8', textDecoration: 'none' }}>Contact Us</a>
+         </div>
+         &copy; {new Date().getFullYear()} CoachingFinder. All rights reserved.
+       </footer>
     </div>
   )
 }
