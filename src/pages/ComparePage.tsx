@@ -1,11 +1,11 @@
 import { motion } from 'framer-motion'
-import type { Page, Institute } from '../App'
-import { StarIcon, LocationIcon, PlusIcon } from '../App'
+import type { Page, Institute } from '../types'
+import { StarIcon, LocationIcon, PlusIcon } from '../components/Icons'
 
 interface ComparePageProps {
   navigate: (page: Page, options?: { institute?: Institute, query?: string, category?: string }) => void
-  compareList: number[]
-  toggleCompare: (id: number) => void
+  compareList: (string | number)[]
+  toggleCompare: (id: string | number) => void
   handleBookTrial: (e: React.MouseEvent) => void
   showToast: (message: string, type?: 'success' | 'info' | 'error') => void
   institutes: Institute[]
@@ -26,7 +26,7 @@ export default function ComparePage({
       {/* Header */}
       <header className="page-header">
         <span className="logo-text">Bridging<span>.academy</span></span>
-        <button className="header-btn" id="btn-login-compare">Login</button>
+        <button className="header-btn" id="btn-login-compare" onClick={() => navigate('login')}>Login</button>
       </header>
 
       {/* Hero banner */}
@@ -81,14 +81,19 @@ export default function ComparePage({
             <div className="compare-card-img-wrap">
               <div
                 className="compare-card-img-placeholder"
-                style={{ background: inst.gradient }}
+                style={{ 
+                  background: inst.imageUrl ? `url(${inst.imageUrl}) center/cover no-repeat` : inst.gradient,
+                  overflow: 'hidden'
+                }}
               >
-                <motion.span 
-                  style={{ fontSize: 56 }}
-                  whileHover={{ rotate: 10, scale: 1.1 }}
-                >
-                  {inst.emoji}
-                </motion.span>
+                {!inst.imageUrl && (
+                  <motion.span 
+                    style={{ fontSize: 56 }}
+                    whileHover={{ rotate: 10, scale: 1.1 }}
+                  >
+                    {inst.emoji}
+                  </motion.span>
+                )}
               </div>
               {inst.badge && (
                 <div style={{ position: 'absolute', top: 12, left: 12 }}>

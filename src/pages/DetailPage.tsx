@@ -1,13 +1,14 @@
+import React from 'react'
 import { motion } from 'framer-motion'
-import type { Page, Institute } from '../App'
+import type { Page, Institute } from '../types'
 
 interface DetailPageProps {
   navigate: (page: Page, options?: { institute?: Institute, query?: string, category?: string }) => void
   institute: Institute
-  compareList: number[]
-  toggleCompare: (id: number) => void
-  savedList: number[]
-  toggleSave: (id: number) => void
+  compareList: (string | number)[]
+  toggleCompare: (id: string | number) => void
+  savedList: (string | number)[]
+  toggleSave: (id: string | number) => void
   handleBookTrial: (e: React.MouseEvent) => void
   showToast: (message: string, type?: 'success' | 'info' | 'error') => void
 }
@@ -29,7 +30,7 @@ export default function DetailPage({
       {/* Mobile header */}
       <header className="page-header">
         <span className="logo-text">Bridging<span>.academy</span></span>
-        <button className="header-btn" id="btn-login-detail">Login</button>
+        <button className="header-btn" id="btn-login-detail" onClick={() => navigate('login')}>Login</button>
       </header>
 
       {/* Hero Image */}
@@ -42,7 +43,8 @@ export default function DetailPage({
         <motion.div 
           style={{
             width: '100%', height: '100%',
-            background: inst.gradient,
+            background: inst.imageUrl ? `url(${inst.imageUrl}) center/cover no-repeat` : inst.gradient,
+            backgroundPosition: 'center 40%',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 72
           }}
@@ -50,9 +52,9 @@ export default function DetailPage({
           animate={{ scale: 1 }}
           transition={{ duration: 1.5 }}
         >
-          {inst.emoji}
+          {!inst.imageUrl && inst.emoji}
         </motion.div>
-        <div className="detail-hero-overlay" />
+        <div className="detail-hero-overlay" style={{ background: inst.imageUrl ? 'linear-gradient(to bottom, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.8) 100%)' : 'transparent' }} />
         <div className="detail-hero-badge">📍 Top Institute · {inst.area}</div>
         <div className="detail-hero-actions">
           <button className="detail-action-btn" id="btn-back" onClick={() => navigate('search')}>
@@ -204,7 +206,7 @@ export default function DetailPage({
                       </svg>
                       {prog.duration}
                     </div>
-                    <button className={`program-btn ${prog.btnColor}`} id={`btn-prog-${i}`}>
+                    <button className={`program-btn ${prog.btnColor}`} id={`btn-prog-${i}`} onClick={handleBookTrial}>
                       {prog.btnColor === 'teal' ? 'Acquire Trial' : 'Secure Draft'}
                     </button>
                   </div>
@@ -228,7 +230,7 @@ export default function DetailPage({
                 </div>
               ))}
             </div>
-            <button className="view-all-btn" id="btn-view-all-faculty">View All Faculty →</button>
+            <button className="view-all-btn" id="btn-view-all-faculty" onClick={() => showToast('Showing all faculty...', 'info')}>View All Faculty →</button>
           </div>
 
           {/* Map */}
@@ -290,7 +292,7 @@ export default function DetailPage({
       </div>
 
       {/* Mobile-only apply bar */}
-      <div style={{ display: 'flex', gap: 10, padding: '16px 20px 20px', background: 'white', borderTop: '1px solid var(--gray-100)', marginTop: 16 }}
+      <div style={{ display: 'flex', gap: 10, padding: '16px 20px 20px', background: 'var(--bg-card)', borderTop: '1px solid var(--gray-100)', marginTop: 16 }}
         className="mobile-apply-bar">
         <button 
           className={`btn-outline ${compareList.includes(inst.id) ? 'active' : ''}`} 

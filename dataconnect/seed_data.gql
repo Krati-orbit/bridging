@@ -1,0 +1,30 @@
+mutation CreateDemoData @transaction @auth(level: USER, insecureReason: "This operation is for seeding data and should only be run by authenticated users.") {
+  user_insertMany(data: [
+    {
+      id: "550e8400-e29b-41d4-a716-446655440000",
+      username: "userA",
+      email: "userA@example.com",
+      createdAt: "2023-01-01T10:00:00Z"
+    },
+    {
+      id: "550e8400-e29b-41d4-a716-446655440001",
+      username: "userB",
+      email: "userB@example.com",
+      createdAt: "2023-01-02T11:00:00Z"
+    }
+  ])
+  post_insertMany(data: [
+    {
+      userUid: "550e8400-e29b-41d4-a716-446655440000",
+      content: "This is a post from user A!",
+      createdAt: "2023-01-01T10:30:00Z",
+      tags: ["hello", "world"]
+    },
+    {
+      userUid: "550e8400-e29b-41d4-a716-446655440001",
+      content: "User B's first post.",
+      createdAt: "2023-01-02T11:15:00Z",
+      tags: ["firebase", "dataconnect"]
+    }
+  ])
+}

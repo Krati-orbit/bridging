@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import './index.css'
 import './App.css'
@@ -12,216 +12,24 @@ import ResourcesPage from './pages/ResourcesPage'
 import ProfilePage from './pages/ProfilePage'
 import LoginPage from './pages/LoginPage'
 import LandingPage from './pages/LandingPage'
+import { auth } from './firebase'
+import { onAuthStateChanged, signOut } from 'firebase/auth'
+import { 
+  subscribeToInstitutes, 
+  subscribeToWorkers, 
+  subscribeToPlaces, 
+  subscribeToRoutes, 
+  submitBooking 
+} from './lib/dataService'
 
-// ===== Icons =====
-export const HomeIcon = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
-    <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
-  </svg>
-)
-export const SearchIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" width="20" height="20">
-    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-  </svg>
-)
-export const CompareIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" width="20" height="20">
-    <path d="M18 20V10M12 20V4M6 20v-6"/>
-  </svg>
-)
-export const ProfileIcon = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
-    <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
-  </svg>
-)
-export const StarIcon = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
-    <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
-  </svg>
-)
-export const LocationIcon = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
-    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
-  </svg>
-)
-export const PlusIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" width="16" height="16">
-    <path d="M12 5v14M5 12h14"/>
-  </svg>
-)
-export const ClockIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" width="13" height="13">
-    <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
-  </svg>
-)
-export const ShareIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" width="18" height="18">
-    <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
-    <path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/>
-  </svg>
-)
-export const BookmarkIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" width="18" height="18">
-    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
-  </svg>
-)
-export const FilterIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" width="15" height="15">
-    <path d="M4 6h16M7 12h10M10 18h4"/>
-  </svg>
-)
-export const BackIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" width="20" height="20">
-    <path d="M19 12H5M12 5l-7 7 7 7"/>
-  </svg>
-)
-export const BookOpenIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" width="20" height="20">
-    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
-  </svg>
-)
-export const TrendingIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" width="20" height="20">
-    <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>
-  </svg>
-)
-export const MapIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="16" height="16">
-    <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
-    <line x1="9" y1="3" x2="9" y2="18"></line>
-    <line x1="15" y1="6" x2="15" y2="21"></line>
-  </svg>
-)
+import { 
+  HomeIcon, SearchIcon, CompareIcon, ProfileIcon, BookmarkIcon, 
+  FilterIcon, TrendingIcon, SunIcon, MoonIcon, BookOpenIcon, PlusIcon
+} from './components/Icons'
 
-export type Page = 'home' | 'search' | 'compare' | 'detail' | 'admin' | 'trending' | 'resources' | 'profile' | 'login' | 'landing'
+import type { Page, Institute } from './types'
 
-export interface Institute {
-  id: number
-  name: string
-  location: string
-  area: string
-  rating: number
-  reviews: number
-  fee: string
-  subjects: string[]
-  badge?: string
-  badgeColor?: string
-  successRate: number
-  students: number
-  yearsAvg: number
-  emoji: string
-  gradient: string
-  overview: string
-  programs: Array<{ name: string; desc: string; duration: string; badge?: string; btnColor: 'teal' | 'outline' }>
-  faculty: Array<{ name: string; role: string; exp: string; initials: string }>
-}
-
-export const INSTITUTES: Institute[] = [
-  {
-    id: 1,
-    name: 'Allen Career Institute',
-    location: 'Sec-14, Old DLF Colony, Gurugram',
-    area: 'Gurugram',
-    rating: 4.8,
-    reviews: 1250,
-    fee: '₹1,45,000',
-    subjects: ['JEE', 'NEET', 'Foundation'],
-    badge: 'NATIONALLY RECOGNIZED',
-    badgeColor: 'badge-teal',
-    successRate: 98,
-    students: 1500,
-    yearsAvg: 35,
-    emoji: '📗',
-    gradient: 'linear-gradient(135deg, #0d9488, #065f46)',
-    overview: 'ALLEN Career Institute is a premier coaching institute for the preparation of JEE (Main+Advanced), JEE (Main), Pre-Medical (NEET-UG), Pre-Nurture & Career Foundation (Class VI to X, NTSE & Olympiads).',
-    programs: [
-      { name: 'Nurture Batch (Class 11)', desc: 'Two-year program for JEE/NEET.', duration: '2 Years', badge: 'POPULAR', btnColor: 'teal' },
-      { name: 'Leader Batch (Class 12 Passed)', desc: 'One-year intensive program.', duration: '1 Year', btnColor: 'outline' }
-    ],
-    faculty: [
-      { name: 'Pramod Maheshwari', role: 'Physics Expert', exp: '25+ Yrs', initials: 'PM' },
-      { name: 'Dr. AS Singh', role: 'Biology Head', exp: '20+ Yrs', initials: 'AS' }
-    ],
-  },
-  {
-    id: 2,
-    name: 'Aakash Educational Services',
-    location: 'South Extension Part 1, Delhi',
-    area: 'South Delhi',
-    rating: 4.6,
-    reviews: 980,
-    fee: '₹1,30,000',
-    subjects: ['NEET', 'JEE', 'Olympiads'],
-    badge: 'MEDICAL SPECIALIST',
-    badgeColor: 'badge-orange',
-    successRate: 95,
-    students: 1200,
-    yearsAvg: 30,
-    emoji: '🩺',
-    gradient: 'linear-gradient(135deg, #1e40af, #1e3a8a)',
-    overview: 'Aakash Educational Services Limited (AESL) is a leading educational institution in India that provides comprehensive test preparatory services for students preparing for Medical (NEET) and Engineering Entrance Exams (JEE).',
-    programs: [
-      { name: 'Two Year Integrated Course', desc: 'For Class 11 students aiming for NEET/JEE.', duration: '2 Years', badge: 'TOP RATED', btnColor: 'teal' },
-      { name: 'One Year Dropper Course', desc: 'Intensive prep for Class 12 pass-outs.', duration: '1 Year', btnColor: 'outline' }
-    ],
-    faculty: [
-      { name: 'JC Chaudhry', role: 'Botany Expert', exp: '30+ Yrs', initials: 'JC' },
-      { name: 'Dr. RK Sharma', role: 'Zoology Head', exp: '22+ Yrs', initials: 'RS' }
-    ],
-  },
-  {
-    id: 3,
-    name: 'Vajiram and Ravi',
-    location: 'Old Rajinder Nagar, Delhi',
-    area: 'Central Delhi',
-    rating: 4.9,
-    reviews: 2100,
-    fee: '₹1,75,000',
-    subjects: ['UPSC CSE'],
-    badge: 'TOP CHOICE FOR UPSC',
-    badgeColor: 'badge-purple',
-    successRate: 65, 
-    students: 3000,
-    yearsAvg: 45,
-    emoji: '🏛️',
-    gradient: 'linear-gradient(135deg, #6d28d9, #4c1d95)',
-    overview: 'Vajiram and Ravi is India\'s well-known Institute and the Best IAS Coaching in Delhi preparing candidates for the Civil Services Examination at all three levels – UPSC Preliminary Test, UPSC Main Examination and Personality Test.',
-    programs: [
-      { name: 'General Studies Comprehensive', desc: 'Covers Prelims and Mains GS syllabus.', duration: '10 Months', badge: 'FLAGSHIP', btnColor: 'teal' },
-      { name: 'Optional Subject Batches', desc: 'Specialized coaching for various optional subjects.', duration: '4-5 Months', btnColor: 'outline' }
-    ],
-    faculty: [
-      { name: 'P.S. Ravindran', role: 'Director & Faculty', exp: '40+ Yrs', initials: 'PR' },
-      { name: 'Dr. Gautam', role: 'History Expert', exp: '25+ Yrs', initials: 'DG' }
-    ],
-  },
-  {
-    id: 4,
-    name: 'Motion Education P. Ltd.',
-    location: 'Janakpuri, Delhi',
-    area: 'West Delhi',
-    rating: 4.5,
-    reviews: 450,
-    fee: '₹1,15,000',
-    subjects: ['JEE', 'NEET'],
-    badge: 'INNOVATIVE LEARNING',
-    badgeColor: 'badge-green',
-    successRate: 90,
-    students: 800,
-    yearsAvg: 15,
-    emoji: '🚀',
-    gradient: 'linear-gradient(135deg, #059669, #047857)',
-    overview: 'Motion is a premier coaching institute known for its innovative teaching methodologies and personalized attention, focusing strongly on clearing fundamentals for JEE and NEET aspirants.',
-    programs: [
-      { name: 'Nurture (Class 11)', desc: 'Strong foundation for JEE/NEET.', duration: '2 Years', btnColor: 'teal' },
-      { name: 'Repeater Course', desc: 'Focused preparation for drop-out students.', duration: '1 Year', btnColor: 'outline' }
-    ],
-    faculty: [
-      { name: 'Nitin Vijay', role: 'Physics (NV Sir)', exp: '18+ Yrs', initials: 'NV' },
-      { name: 'Amit Verma', role: 'Mathematics', exp: '15+ Yrs', initials: 'AV' }
-    ],
-  }
-]
+import { INSTITUTES } from './constants'
 
 const PAGE_TITLES: Record<Page, string> = {
   home: 'Bridging Home',
@@ -242,31 +50,102 @@ export default function App() {
   const [showLoginModal, setShowLoginModal] = useState(false)
   const [institutes, setInstitutes] = useState<Institute[]>(INSTITUTES)
   const [selectedInstitute, setSelectedInstitute] = useState<Institute>(INSTITUTES[0])
-  const [compareList, setCompareList] = useState<number[]>([])
-  const [savedList, setSavedList] = useState<number[]>([])
+  const [compareList, setCompareList] = useState<(string | number)[]>([])
+  const [savedList, setSavedList] = useState<(string | number)[]>([])
   const [searchQuery, setSearchQuery] = useState('')
   const [searchCategory, setSearchCategory] = useState('All')
   const [showBookingModal, setShowBookingModal] = useState(false)
   const [toast, setToast] = useState<{message: string, type: 'success' | 'info' | 'error'} | null>(null)
   const [bookingForm, setBookingForm] = useState({ name: '', phone: '', grade: '', pin: '' })
-  
-  // Custom Role Simulation state
   const [role, setRole] = useState<'user' | 'admin'>('user')
   const [exploreAccess, setExploreAccess] = useState(false)
+  const [theme, setTheme] = useState<'light' | 'dark'>('light')
+  const [currentUser, setCurrentUser] = useState<{email: string, role: string, name: string} | null>(null)
 
-  const handleLogin = (details: any) => {
-    setIsAuthenticated(true)
-    setRole(details.role === 'institute' ? 'admin' : 'user')
-    setShowLoginModal(false)
-    showToast('Login successful!', 'success')
-    setPage('home')
+  // Facility Management State (SwachhNet / Clean College features)
+  const [workers, setWorkers] = useState<{ id: string, name: string, status: string }[]>([
+    { id: '1', name: 'Ramesh Kumar', status: 'Available' },
+    { id: '2', name: 'Suresh Singh', status: 'On Route' }
+  ])
+  const [places, setPlaces] = useState<{ id: string, name: string, type: string }[]>([
+    { id: '1', name: 'Main Block Restrooms', type: 'Restroom' },
+    { id: '2', name: 'Library 1st Floor', type: 'Hallway' }
+  ])
+  const [routes, setRoutes] = useState<{ id: string, workerId: string, placeId: string, status: string }[]>([
+    { id: '1', workerId: '2', placeId: '1', status: 'In Progress' }
+  ])
+
+  // Initialize Auth from Firebase and LocalStorage
+  useEffect(() => {
+    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        // User Profile / Saves / Favorites
+        const userData = {
+          email: user.email || '',
+          role: localStorage.getItem('bridging_user_role') || 'student',
+          name: user.displayName || user.email?.split('@')[0] || 'User'
+        }
+        setCurrentUser(userData)
+        setIsAuthenticated(true)
+        setRole(userData.role === 'institute' ? 'admin' : 'user')
+      } else {
+        // User is signed out
+        setIsAuthenticated(false)
+        setCurrentUser(null)
+        setRole('user')
+      }
+    })
+
+    // Subscribe to Firestore institutes
+    const unsubscribeInstitutes = subscribeToInstitutes((updatedInstitutes) => {
+      if (updatedInstitutes.length > 0) {
+        setInstitutes(updatedInstitutes)
+      }
+    })
+
+    // Subscribe to Facility Management Data
+    const unsubscribeWorkers = subscribeToWorkers(setWorkers)
+    const unsubscribePlaces = subscribeToPlaces(setPlaces)
+    const unsubscribeRoutes = subscribeToRoutes(setRoutes)
+
+    const savedTheme = localStorage.getItem('bridging_theme')
+    if (savedTheme === 'dark') {
+      setTheme('dark')
+    }
+
+    return () => {
+      unsubscribeAuth()
+      unsubscribeInstitutes()
+      unsubscribeWorkers()
+      unsubscribePlaces()
+      unsubscribeRoutes()
+    }
+  }, [])
+
+  const toggleTheme = () => {
+    const newTheme = theme === 'light' ? 'dark' : 'light'
+    setTheme(newTheme)
+    localStorage.setItem('bridging_theme', newTheme)
   }
 
-  const handleLogout = () => {
-    setIsAuthenticated(false)
-    setRole('user')
-    showToast('Logged out successfully', 'info')
-    setPage('landing')
+  useEffect(() => {
+    if (page === 'landing' && isAuthenticated) {
+      setPage('home')
+    }
+  }, [isAuthenticated, page])
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth)
+      setIsAuthenticated(false)
+      setCurrentUser(null)
+      setRole('user')
+      localStorage.removeItem('bridging_user_role')
+      showToast('Logged out successfully', 'info')
+      setPage('landing')
+    } catch (error) {
+      showToast('Error signing out', 'error')
+    }
   }
 
   const handleExploreNav = (target: Page) => {
@@ -310,7 +189,7 @@ export default function App() {
     if (el) el.scrollTop = 0
   }
 
-  const toggleCompare = (id: number) => {
+  const toggleCompare = (id: string | number) => {
     setCompareList(prev => {
       const exists = prev.includes(id)
       if (exists) {
@@ -326,7 +205,7 @@ export default function App() {
     })
   }
 
-  const toggleSave = (id: number) => {
+  const toggleSave = (id: string | number) => {
     setSavedList(prev => {
       const exists = prev.includes(id)
       if (exists) {
@@ -379,24 +258,24 @@ export default function App() {
 
   if (page === 'landing') {
     return (
-      <>
-        <LandingPage navigate={navigate} />
-        {showLoginModal && <LoginPage onLogin={handleLogin} navigate={navigate} closeLogin={() => setShowLoginModal(false)} />}
-      </>
+      <div className={theme === 'dark' ? 'dark-mode' : ''} style={{ width: '100%', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+        <LandingPage navigate={navigate} showToast={showToast} theme={theme} toggleTheme={toggleTheme} />
+        {showLoginModal && <LoginPage navigate={navigate} closeLogin={() => setShowLoginModal(false)} />}
+      </div>
     )
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${theme === 'dark' ? 'dark-mode' : ''}`} style={{ transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)' }}>
       {/* ===== DESKTOP SIDEBAR ===== */}
       <aside className="sidebar-nav" id="sidebar">
         <div className="sidebar-logo">Bridging<span>.academy</span></div>
 
-        <div className="sidebar-section-label">Menu</div>
+        <div className="sidebar-section-label">Main Explorer</div>
         {([
-          { id: 'home', label: 'Home', icon: <HomeIcon /> },
-          { id: 'search', label: 'Find Institutes', icon: <SearchIcon /> },
-          { id: 'compare', label: 'Compare', icon: <CompareIcon /> },
+          { id: 'home', label: 'Discover', icon: <HomeIcon /> },
+          { id: 'search', label: 'Institute Search', icon: <SearchIcon /> },
+          { id: 'compare', label: 'Comparison Tool', icon: <CompareIcon /> },
           { id: 'admin', label: 'Admin Dashboard', icon: <FilterIcon /> },
         ] as { id: Page; label: string; icon: React.ReactNode }[]).map(item => (
           <button
@@ -422,10 +301,29 @@ export default function App() {
           <ProfileIcon /> Profile
         </button>
 
+        {isAuthenticated && (
+          <div style={{ marginTop: 'auto', padding: '20px', background: 'var(--gray-50)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-main)', marginBottom: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 800, fontSize: 14, boxShadow: '0 4px 12px rgba(16, 185, 129, 0.2)' }}>
+                {currentUser?.name.slice(0, 1).toUpperCase()}
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{currentUser?.name}</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'capitalize' }}>{currentUser?.role}</div>
+              </div>
+            </div>
+            <button 
+              onClick={() => navigate('profile')}
+              style={{ width: '100%', padding: '12px', border: '1px solid var(--border-main)', borderRadius: '8px', fontSize: 14, background: 'var(--bg-card)', color: 'var(--text-main)', fontWeight: 600, cursor: 'pointer', marginTop: 12 }}>
+              View Profile
+            </button>
+          </div>
+        )}
+
         <div className="sidebar-cta" style={{ marginTop: 24 }}>
           <div className="sidebar-cta-title">Free Counseling</div>
           <div className="sidebar-cta-sub">Get matched with the perfect institute for you.</div>
-          <button className="sidebar-cta-btn" id="sidebar-cta-btn">Get Started</button>
+          <button className="sidebar-cta-btn" id="sidebar-cta-btn" onClick={() => navigate('search')}>Get Started</button>
         </div>
       </aside>
 
@@ -451,11 +349,29 @@ export default function App() {
                 <CompareIcon />
                 {compareList.length > 0 && <span className="badge-count">{compareList.length}</span>}
               </button>
+              
+              {isAuthenticated && (
+                <button className="topbar-btn" id="theme-toggle" onClick={toggleTheme}>
+                  {theme === 'light' ? <MoonIcon /> : <SunIcon />}
+                </button>
+              )}
+
+              {isAuthenticated && (
+                <button 
+                  className="topbar-btn" 
+                  onClick={() => navigate('profile')}
+                  style={{ overflow: 'hidden', padding: 0 }}
+                >
+                  <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--primary)', color: 'white', fontWeight: 800 }}>
+                    {currentUser?.name.slice(0, 1).toUpperCase()}
+                  </div>
+                </button>
+              )}
+
               {!isAuthenticated ? (
                 <button 
                   className="topbar-login" 
                   onClick={() => navigate('login')}
-                  style={{ borderColor: 'var(--teal)', color: 'var(--teal)' }}
                 >
                   Login / Sign Up
                 </button>
@@ -463,7 +379,7 @@ export default function App() {
                 <>
                   <button 
                     className="topbar-login" 
-                    style={{ borderColor: role === 'admin' ? 'var(--orange)' : 'var(--teal)', color: role === 'admin' ? 'var(--orange)' : 'var(--teal)', marginRight: 10 }}
+                    style={{ borderColor: role === 'admin' ? 'var(--accent)' : 'var(--primary)', color: role === 'admin' ? 'var(--accent)' : 'var(--primary)', marginRight: 10 }}
                     onClick={() => {
                       setRole(role === 'user' ? 'admin' : 'user')
                       showToast(role === 'user' ? 'Switched to Admin View' : 'Switched to User View', 'info')
@@ -542,11 +458,17 @@ export default function App() {
                     showToast={showToast} 
                     exploreAccess={exploreAccess}
                     setExploreAccess={setExploreAccess}
+                    workers={workers}
+                    setWorkers={setWorkers}
+                    places={places}
+                    setPlaces={setPlaces}
+                    routes={routes}
+                    setRoutes={setRoutes}
                   />
                 )}
                 {page === 'trending' && <TrendingPage />}
                 {page === 'resources' && <ResourcesPage />}
-                {page === 'profile' && <ProfilePage />}
+                {page === 'profile' && <ProfilePage user={currentUser} onLogout={handleLogout} />}
               </motion.div>
             </AnimatePresence>
           </div>
@@ -554,21 +476,21 @@ export default function App() {
       </div>
 
       {/* ===== MOBILE BOTTOM NAV ===== */}
-      <nav className="bottom-nav">
+      <nav className="bottom-nav animate-fade-up">
         <button className={`nav-item ${page === 'home' ? 'active' : ''}`} onClick={() => navigate('home')} id="nav-home">
-          <HomeIcon /><span>Home</span>
+          <HomeIcon /><span>Discover</span>
         </button>
         <button className={`nav-item ${page === 'search' ? 'active' : ''}`} onClick={() => navigate('search')} id="nav-search">
-          <SearchIcon /><span>Search</span>
+          <SearchIcon /><span>Explore</span>
         </button>
-        <button className="nav-center-btn" onClick={() => navigate('compare')} id="nav-compare-center">
-          <CompareIcon />
+        <button className="nav-center-btn" onClick={() => navigate('search')} id="nav-quick-action" title="Quick Search">
+          <PlusIcon />
         </button>
         <button className={`nav-item ${page === 'compare' ? 'active' : ''}`} onClick={() => navigate('compare')} id="nav-compare">
           <CompareIcon /><span>Compare</span>
         </button>
         <button className={`nav-item ${page === 'profile' ? 'active' : ''}`} onClick={() => handleExploreNav('profile')} id="nav-profile">
-          <ProfileIcon /><span>Profile</span>
+          <ProfileIcon /><span>Account</span>
         </button>
       </nav>
 
@@ -624,10 +546,20 @@ export default function App() {
                   <option>Dropper/Repeater</option>
                 </select>
               </div>
-              <button className="btn-primary" style={{ width: '100%', marginTop: 12, padding: '12px' }} onClick={() => {
+              <button className="btn-primary" style={{ width: '100%', marginTop: 12, padding: '12px' }} onClick={async () => {
                 if (validateBooking()) {
-                  setShowBookingModal(false)
-                  showToast('Trial session booked! Our counselor will call you within 24 hours.', 'success')
+                  try {
+                    // Connect to Backend: Call Cloud Function
+                    await submitBooking({
+                      ...bookingForm,
+                      instituteId: selectedInstitute.id,
+                      instituteName: selectedInstitute.name
+                    })
+                    setShowBookingModal(false)
+                    showToast('Trial session booked! Our counselor will call you within 24 hours.', 'success')
+                  } catch (error) {
+                    showToast('Failed to book trial. Please try again.', 'error')
+                  }
                 }
               }}>
                 Confirm Booking
@@ -661,7 +593,7 @@ export default function App() {
       )}
 
       {showLoginModal && (
-        <LoginPage onLogin={handleLogin} navigate={navigate} closeLogin={() => setShowLoginModal(false)} />
+        <LoginPage navigate={navigate} closeLogin={() => setShowLoginModal(false)} />
       )}
     </div>
   )

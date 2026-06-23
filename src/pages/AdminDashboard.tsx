@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import type { Page, Institute } from '../App'
-import { LocationIcon, PlusIcon, SearchIcon } from '../App'
+import type { Page, Institute, InstituteStatus } from '../types'
+import { LocationIcon, PlusIcon, SearchIcon } from '../components/Icons'
+import { addInstitute, updateInstituteStatus, deleteInstitute } from '../lib/dataService'
+import { INSTITUTES } from '../constants'
+import AssignRoutes from './AssignRoutes'
 
 interface AdminDashboardProps {
   institutes: Institute[]
@@ -10,23 +13,36 @@ interface AdminDashboardProps {
   showToast: (message: string, type?: 'success' | 'info' | 'error') => void
   exploreAccess?: boolean
   setExploreAccess?: (val: boolean) => void
+  workers?: { id: string, name: string, status: string }[]
+  setWorkers?: React.Dispatch<React.SetStateAction<{ id: string, name: string, status: string }[]>>
+  places?: { id: string, name: string, type: string }[]
+  setPlaces?: React.Dispatch<React.SetStateAction<{ id: string, name: string, type: string }[]>>
+  routes?: { id: string, workerId: string, placeId: string, status: string }[]
+  setRoutes?: React.Dispatch<React.SetStateAction<{ id: string, workerId: string, placeId: string, status: string }[]>>
 }
 
-type InstituteStatus = 'Active' | 'Pending' | 'Paused'
-
 interface ManagedInstitute extends Institute {
-  status: InstituteStatus
   dateAdded: string
 }
 
-export default function AdminDashboard({ institutes, setInstitutes, navigate, showToast, exploreAccess, setExploreAccess }: AdminDashboardProps) {
+export default function AdminDashboard({ institutes, setInstitutes: _setInstitutes, navigate, showToast, exploreAccess, setExploreAccess, workers, setWorkers, places, setPlaces, routes, setRoutes }: AdminDashboardProps) {
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<'All' | InstituteStatus>('All')
+  const [activeTab, setActiveTab] = useState<'Institutes' | 'AssignRoutes'>('Institutes')
+  const [isAdding, setIsAdding] = useState(false)
+  const [newInst, setNewInst] = useState({
+    name: '',
+    area: '',
+    location: '',
+    fee: '',
+    subjects: '',
+    successRate: 90,
+    emoji: '🏢'
+  })
   
   // Extend basic institute with admin fields (mocked for now)
   const managedInstitutes: ManagedInstitute[] = institutes.map(inst => ({
     ...inst,
-    status: (inst.id === 1 || inst.id === 4) ? 'Active' : inst.id === 2 ? 'Pending' : 'Paused',
     dateAdded: '2026-03-15'
   }))
 
@@ -37,15 +53,74 @@ export default function AdminDashboard({ institutes, setInstitutes, navigate, sh
     return matchesSearch && matchesStatus
   })
 
-  const handleDelete = (id: number) => {
-    if (confirm('Are you sure you want to remove this institute?')) {
-      setInstitutes(prev => prev.filter(inst => inst.id !== id))
-      showToast('Institute removed successfully', 'success')
+  const updateStatus = async (id: string | number, newStatus: InstituteStatus) => {
+    try {
+      await updateInstituteStatus(id.toString(), newStatus)
+      showToast(`Institute ${newStatus === 'Active' ? 'Appointed' : newStatus} successfully`, 'success')
+    } catch (err) {
+      showToast('failed to update status', 'error')
     }
   }
 
-  const toggleStatus = (id: number) => {
-    showToast(`Status update for ID #${id} coming soon!`, 'info')
+  const handleAddInstitute = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newInst.name || !newInst.area) {
+      showToast('Please fill in required fields', 'error')
+      return
+    }
+
+    const createdInst: Omit<Institute, "id"> = {
+      name: newInst.name,
+      area: newInst.area,
+      location: newInst.location || newInst.area,
+      rating: 4.5,
+      reviews: 0,
+      fee: newInst.fee || '₹1,00,000',
+      subjects: newInst.subjects.split(',').map(s => s.trim()).filter(s => s),
+      successRate: Number(newInst.successRate) || 0,
+      students: 0,
+      yearsAvg: 1,
+      emoji: newInst.emoji,
+      gradient: 'linear-gradient(135deg, #64748b, #334155)',
+      overview: `${newInst.name} is a newly added coaching center in ${newInst.area}.`,
+      programs: [{ name: 'Regular Batch', desc: 'Standard classroom program.', duration: '1 Year', btnColor: 'teal' }],
+      faculty: [{ name: 'Admin Added', role: 'Main Faculty', exp: '10+ Yrs', initials: 'AD' }],
+      status: 'Pending'
+    }
+
+    try {
+      await addInstitute(createdInst)
+      setIsAdding(false)
+      setNewInst({ name: '', area: '', location: '', fee: '', subjects: '', successRate: 90, emoji: '🏢' })
+      showToast('Institute request added successfully', 'success')
+    } catch (err) {
+      showToast('Failed to add institute', 'error')
+    }
+  }
+
+  const handleDelete = async (id: string | number) => {
+    if (confirm('Are you sure you want to permanently delete this institute? This action cannot be undone.')) {
+      try {
+        await deleteInstitute(id.toString())
+        showToast('Institute deleted from records', 'success')
+      } catch (err) {
+        showToast('Failed to delete institute', 'error')
+      }
+    }
+  }
+
+  const handleSeedData = async () => {
+     if (confirm('Push initial 4 institutes to Firestore?')) {
+        try {
+            for (const inst of INSTITUTES) {
+                const { id, ...data } = inst;
+                await addInstitute(data);
+            }
+            showToast('Initial data seeded successfully', 'success')
+        } catch (err) {
+            showToast('Failed to seed data', 'error')
+        }
+     }
   }
 
   return (
@@ -78,8 +153,39 @@ export default function AdminDashboard({ institutes, setInstitutes, navigate, sh
         ))}
       </div>
 
-      {/* Controls Bar */}
-      <div className="admin-controls">
+      <div style={{ display: 'flex', gap: 16, marginBottom: 24, padding: '0 4px', borderBottom: '1px solid var(--border-main)' }}>
+        <button 
+          style={{ 
+            background: 'none', border: 'none', padding: '12px 16px', fontSize: 16, fontWeight: 700,
+            cursor: 'pointer', color: activeTab === 'Institutes' ? 'var(--teal)' : 'var(--text-muted)',
+            borderBottom: activeTab === 'Institutes' ? '3px solid var(--teal)' : '3px solid transparent'
+          }}
+          onClick={() => setActiveTab('Institutes')}
+        >
+          Manage Institutes
+        </button>
+        <button 
+          style={{ 
+            background: 'none', border: 'none', padding: '12px 16px', fontSize: 16, fontWeight: 700,
+            cursor: 'pointer', color: activeTab === 'AssignRoutes' ? 'var(--teal)' : 'var(--text-muted)',
+            borderBottom: activeTab === 'AssignRoutes' ? '3px solid var(--teal)' : '3px solid transparent'
+          }}
+          onClick={() => setActiveTab('AssignRoutes')}
+        >
+          Assign Routes
+        </button>
+      </div>
+
+      {activeTab === 'AssignRoutes' ? (
+        <AssignRoutes 
+          workers={workers || []} setWorkers={setWorkers || (() => {})} 
+          places={places || []} setPlaces={setPlaces || (() => {})} 
+          routes={routes || []} setRoutes={setRoutes || (() => {})} 
+        />
+      ) : (
+        <>
+          {/* Controls Bar */}
+          <div className="admin-controls">
         <div className="admin-search-wrap">
           <SearchIcon />
           <input 
@@ -91,7 +197,7 @@ export default function AdminDashboard({ institutes, setInstitutes, navigate, sh
         </div>
         
         <div className="admin-filters">
-          {(['All', 'Active', 'Pending', 'Paused'] as const).map(f => (
+          {(['All', 'Active', 'Pending', 'Paused', 'Declined'] as const).map(f => (
             <button 
               key={f}
               className={`admin-filter-btn ${statusFilter === f ? 'active' : ''}`}
@@ -123,10 +229,83 @@ export default function AdminDashboard({ institutes, setInstitutes, navigate, sh
           </button>
         </div>
 
-        <button className="btn-primary" onClick={() => showToast('Add Institute feature coming soon!', 'info')}>
+        <button className="btn-primary" onClick={() => setIsAdding(true)}>
           <PlusIcon /> Add New Institute
         </button>
+
+        <button className="btn-outline" onClick={handleSeedData} style={{ fontSize: 12 }}>
+          Seed Initial Data
+        </button>
       </div>
+
+      <AnimatePresence>
+        {isAdding && (
+          <div className="admin-modal-overlay">
+            <motion.div 
+              className="admin-modal glass-panel"
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+                <h2 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-main)' }}>Add New Institute</h2>
+                <button onClick={() => setIsAdding(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '20px' }}>✕</button>
+              </div>
+
+              <form onSubmit={handleAddInstitute} style={{ display: 'grid', gap: '16px' }}>
+                <div className="form-group-admin">
+                  <label>Institute Name *</label>
+                  <input required placeholder="e.g. Physics Wallah" value={newInst.name} onChange={e => setNewInst({...newInst, name: e.target.value})} />
+                </div>
+                
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                  <div className="form-group-admin">
+                    <label>Area *</label>
+                    <input required placeholder="e.g. Janakpuri" value={newInst.area} onChange={e => setNewInst({...newInst, area: e.target.value})} />
+                  </div>
+                  <div className="form-group-admin">
+                    <label>City/Location</label>
+                    <input placeholder="e.g. West Delhi" value={newInst.location} onChange={e => setNewInst({...newInst, location: e.target.value})} />
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                  <div className="form-group-admin">
+                    <label>Estimated Fee</label>
+                    <input placeholder="e.g. ₹1,20,000" value={newInst.fee} onChange={e => setNewInst({...newInst, fee: e.target.value})} />
+                  </div>
+                  <div className="form-group-admin">
+                    <label>Success Rate (%)</label>
+                    <input type="number" value={newInst.successRate} onChange={e => setNewInst({...newInst, successRate: Number(e.target.value)})} />
+                  </div>
+                </div>
+
+                <div className="form-group-admin">
+                  <label>Subjects (comma separated)</label>
+                  <input placeholder="JEE, NEET, CUET" value={newInst.subjects} onChange={e => setNewInst({...newInst, subjects: e.target.value})} />
+                </div>
+
+                <div className="form-group-admin">
+                  <label>Emoji Icon</label>
+                  <select value={newInst.emoji} onChange={e => setNewInst({...newInst, emoji: e.target.value})}>
+                    <option value="🏢">🏢 Default Building</option>
+                    <option value="📗">📗 Books</option>
+                    <option value="🎓">🎓 Graduation</option>
+                    <option value="🚀">🚀 Fast Growth</option>
+                    <option value="🩺">🩺 Medical</option>
+                    <option value="🏛️">🏛️ Civil Services</option>
+                  </select>
+                </div>
+
+                <div style={{ marginTop: '12px', display: 'flex', gap: '12px' }}>
+                  <button type="submit" className="btn-primary" style={{ flex: 1 }}>Submit Request</button>
+                  <button type="button" className="btn-outline" style={{ flex: 1 }} onClick={() => setIsAdding(false)}>Cancel</button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Table Section */}
       <div className="admin-table-container">
@@ -186,11 +365,33 @@ export default function AdminDashboard({ institutes, setInstitutes, navigate, sh
                   </td>
                   <td>
                     <div className="admin-table-actions">
+                      {inst.status === 'Pending' && (
+                        <>
+                          <button className="admin-action-btn approve" title="Approve" onClick={() => updateStatus(inst.id, 'Active')}>
+                            ✅
+                          </button>
+                          <button className="admin-action-btn decline" title="Decline" onClick={() => updateStatus(inst.id, 'Declined')}>
+                            ❌
+                          </button>
+                        </>
+                      )}
+                      {inst.status === 'Active' && (
+                        <button className="admin-action-btn pause" title="Pause" onClick={() => updateStatus(inst.id, 'Paused')}>
+                          ⏸️
+                        </button>
+                      )}
+                      {inst.status === 'Paused' && (
+                        <button className="admin-action-btn approve" title="Resume" onClick={() => updateStatus(inst.id, 'Active')}>
+                          ▶️
+                        </button>
+                      )}
+                      {inst.status === 'Declined' && (
+                        <button className="admin-action-btn status" title="Review" onClick={() => updateStatus(inst.id, 'Pending')}>
+                          🔄
+                        </button>
+                      )}
                       <button className="admin-action-btn edit" title="Edit" onClick={() => navigate('detail', { institute: inst })}>
                         ✏️
-                      </button>
-                      <button className="admin-action-btn status" title="Toggle Status" onClick={() => toggleStatus(inst.id)}>
-                        🔄
                       </button>
                       <button className="admin-action-btn delete" title="Delete" onClick={() => handleDelete(inst.id)}>
                         🗑️
@@ -211,6 +412,8 @@ export default function AdminDashboard({ institutes, setInstitutes, navigate, sh
           </div>
         )}
       </div>
+      </>
+      )}
 
       <style>{`
         .admin-dashboard {
@@ -225,11 +428,11 @@ export default function AdminDashboard({ institutes, setInstitutes, navigate, sh
         }
 
         .admin-stat-card {
-          background: white;
+          background: var(--bg-card);
           border-radius: var(--radius-lg);
           padding: 20px;
           box-shadow: var(--shadow-sm);
-          border: 1px solid var(--gray-100);
+          border: 1px solid var(--border-main);
         }
 
         .admin-stat-inner {
@@ -280,10 +483,10 @@ export default function AdminDashboard({ institutes, setInstitutes, navigate, sh
           display: flex;
           align-items: center;
           gap: 12px;
-          background: white;
+          background: var(--bg-card);
           padding: 10px 16px;
           border-radius: var(--radius-md);
-          border: 1px solid var(--gray-200);
+          border: 1px solid var(--border-main);
           transition: border-color 0.2s;
         }
 
@@ -320,15 +523,15 @@ export default function AdminDashboard({ institutes, setInstitutes, navigate, sh
         }
 
         .admin-filter-btn.active {
-          background: white;
+          background: var(--bg-card);
           color: var(--teal);
           box-shadow: 0 2px 4px rgba(0,0,0,0.05);
         }
 
         .admin-table-container {
-          background: white;
+          background: var(--bg-card);
           border-radius: var(--radius-lg);
-          border: 1px solid var(--gray-200);
+          border: 1px solid var(--border-main);
           overflow: hidden;
           box-shadow: var(--shadow-sm);
         }
@@ -340,7 +543,7 @@ export default function AdminDashboard({ institutes, setInstitutes, navigate, sh
         }
 
         .admin-table th {
-          background: var(--gray-50);
+          background: var(--bg-main);
           padding: 16px;
           font-size: 12px;
           font-weight: 700;
@@ -413,9 +616,10 @@ export default function AdminDashboard({ institutes, setInstitutes, navigate, sh
           text-transform: uppercase;
         }
 
-        .status-active { background: #dcfce7; color: #166534; }
-        .status-pending { background: #ffedd5; color: #9a3412; }
-        .status-paused { background: #f3f4f6; color: #374151; }
+        .status-active { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+        .status-pending { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
+        .status-paused { background: rgba(148, 163, 184, 0.1); color: #64748b; }
+        .status-declined { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
 
         .admin-table-success {
           display: flex;
@@ -434,8 +638,8 @@ export default function AdminDashboard({ institutes, setInstitutes, navigate, sh
           width: 32px;
           height: 32px;
           border-radius: 8px;
-          border: 1px solid var(--gray-200);
-          background: white;
+          border: 1px solid var(--border-main);
+          background: var(--bg-card);
           cursor: pointer;
           display: flex;
           align-items: center;
@@ -461,6 +665,47 @@ export default function AdminDashboard({ institutes, setInstitutes, navigate, sh
 
         .admin-empty-state p {
           color: var(--gray-500);
+          font-size: 14px;
+        }
+
+        .admin-modal-overlay {
+          position: fixed;
+          top: 0; left: 0; right: 0; bottom: 0;
+          background: rgba(0, 0, 0, 0.4);
+          backdrop-filter: blur(8px);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 1000;
+          padding: 20px;
+        }
+
+        .admin-modal {
+          width: 100%;
+          max-width: 500px;
+          padding: 32px;
+          box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+        }
+
+        .form-group-admin {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+
+        .form-group-admin label {
+          font-size: 13px;
+          font-weight: 700;
+          color: var(--text-muted);
+        }
+
+        .form-group-admin input, .form-group-admin select {
+          padding: 10px 14px;
+          border-radius: 10px;
+          border: 1px solid var(--border-main);
+          background: var(--bg-main);
+          color: var(--text-main);
+          font-family: var(--font);
           font-size: 14px;
         }
       `}</style>

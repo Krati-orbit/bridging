@@ -1,0 +1,54 @@
+type User @table {
+  displayName: String!
+  email: String!
+  createdAt: Timestamp!
+  photoUrl: String
+  preferredCourses: [String]
+  preferredLocation: String
+}
+
+type Institute @table {
+  name: String!
+  address: String!
+  contactEmail: String!
+  createdAt: Timestamp!
+  website: String
+  phone: String
+  description: String
+  averageRating: Float
+}
+
+type Course @table {
+  institute: Institute
+  name: String!
+  fee: Int!
+  duration: String!
+  createdAt: Timestamp!
+  description: String
+  subject: String
+  prerequisites: [String]
+}
+
+type Review @table {
+  user: User
+  institute: Institute
+  rating: Int!
+  reviewText: String!
+  createdAt: Timestamp!
+  courseAttended: String
+  dateAttended: Date
+}
+
+type FavoriteList @table {
+  user: User
+  name: String!
+  createdAt: Timestamp!
+  description: String
+}
+
+type FavoriteListItem @table {
+  favoriteList: FavoriteList
+  institute: Institute
+  addedAt: Timestamp!
+  notes: String
+}

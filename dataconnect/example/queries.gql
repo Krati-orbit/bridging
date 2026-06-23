@@ -1,0 +1,27 @@
+query AllUsers @auth(level: PUBLIC, insecureReason: "This operation is safe to expose to the public") {
+  users {
+    username
+    email
+    createdAt
+    avatarUrl
+    bio
+  }
+}
+
+query MyProfile @auth(level: USER, insecureReason: "This operation is safe to expose to all logged in users.") {
+  users(where: {uid: {eq_expr: "auth.uid"}}) {
+    username
+    email
+    createdAt
+    avatarUrl
+    bio
+  }
+}
+
+mutation CreateUser($username: String!, $email: String!, $createdAt: Timestamp!) @auth(level: USER, insecureReason: "This operation is safe to expose to all logged in users.") {
+  user_insert(data: {username: $username, email: $email, createdAt: $createdAt, uid_expr: "auth.uid"})
+}
+
+mutation UpdateMyBio($bio: String) @auth(level: USER, insecureReason: "This operation is safe to expose to all logged in users.") {
+  user_update(key: {uid: "auth.uid"}, data: {bio: $bio})
+}

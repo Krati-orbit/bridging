@@ -1,15 +1,24 @@
 import React, { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import type { Page } from '../App'
+import type { Page } from '../types'
+import { auth, googleProvider } from '../firebase'
+import { 
+  signInWithEmailAndPassword, 
+  createUserWithEmailAndPassword, 
+  signInWithPopup,
+  updateProfile
+} from 'firebase/auth'
+import { createUserProfile } from '../lib/dataService'
 
 interface LoginPageProps {
-  onLogin: (details: any) => void
   navigate: (page: Page) => void
   closeLogin?: () => void
 }
 
-export default function LoginPage({ onLogin, navigate, closeLogin }: LoginPageProps) {
+export default function LoginPage({ navigate, closeLogin }: LoginPageProps) {
   const [isLogin, setIsLogin] = useState(true)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -21,13 +30,55 @@ export default function LoginPage({ onLogin, navigate, closeLogin }: LoginPagePr
     setFormData({ ...formData, [e.target.name]: e.target.value })
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setError('')
     if (!formData.email || !formData.password || (!isLogin && !formData.name)) {
-      alert("Please fill all required fields")
+      setError("Please fill all required fields")
       return
     }
-    onLogin(formData)
+
+    setLoading(true)
+    try {
+      if (isLogin) {
+        await signInWithEmailAndPassword(auth, formData.email, formData.password)
+        localStorage.setItem('bridging_user_role', formData.role)
+        if (closeLogin) closeLogin()
+      } else {
+        const userCredential = await createUserWithEmailAndPassword(auth, formData.email, formData.password)
+        await updateProfile(userCredential.user, { displayName: formData.name })
+        
+        // Connect to Backend: Create user profile in Firestore
+        await createUserProfile(userCredential.user.uid, {
+          name: formData.name,
+          email: formData.email,
+          role: formData.role
+        })
+        
+        localStorage.setItem('bridging_user_role', formData.role)
+        if (closeLogin) closeLogin()
+      }
+    } catch (err: any) {
+      console.error(err)
+      setError(err.message || 'An error occurred during authentication')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleGoogleLogin = async () => {
+    setLoading(true)
+    setError('')
+    try {
+      await signInWithPopup(auth, googleProvider)
+      localStorage.setItem('bridging_user_role', 'student') // Default role for Google login
+      if (closeLogin) closeLogin()
+    } catch (err: any) {
+      console.error(err)
+      setError(err.message || 'Google sign-in failed')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -90,6 +141,12 @@ export default function LoginPage({ onLogin, navigate, closeLogin }: LoginPagePr
           </p>
         </div>
 
+        {error && (
+          <div style={{ padding: '12px', background: '#fee2e2', color: '#b91c1c', borderRadius: '8px', fontSize: 13, marginBottom: 16, textAlign: 'center' }}>
+            {error}
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <AnimatePresence mode="popLayout">
             {!isLogin && (
@@ -120,7 +177,7 @@ export default function LoginPage({ onLogin, navigate, closeLogin }: LoginPagePr
               placeholder="you@example.com" 
               value={formData.email}
               onChange={handleChange}
-              style={{ width: '100%', padding: '12px', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: 14 }}
+              style={{ width: '100%', padding: '12px', border: '1px solid var(--border-main)', borderRadius: '8px', fontSize: 14, background: 'var(--bg-card)', color: 'var(--text-main)' }}
             />
           </div>
 
@@ -132,7 +189,7 @@ export default function LoginPage({ onLogin, navigate, closeLogin }: LoginPagePr
               placeholder="••••••••" 
               value={formData.password}
               onChange={handleChange}
-              style={{ width: '100%', padding: '12px', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: 14 }}
+              style={{ width: '100%', padding: '12px', border: '1px solid var(--border-main)', borderRadius: '8px', fontSize: 14, background: 'var(--bg-card)', color: 'var(--text-main)' }}
             />
           </div>
 
@@ -149,7 +206,7 @@ export default function LoginPage({ onLogin, navigate, closeLogin }: LoginPagePr
                   name="role" 
                   value={formData.role} 
                   onChange={handleChange}
-                  style={{ width: '100%', padding: '12px', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: 14, background: 'white' }}
+                  style={{ width: '100%', padding: '12px', border: '1px solid var(--border-main)', borderRadius: '8px', fontSize: 14, background: 'var(--bg-card)', color: 'var(--text-main)' }}
                 >
                   <option value="student">Student / Parent</option>
                   <option value="institute">Coaching Institute</option>
@@ -163,9 +220,47 @@ export default function LoginPage({ onLogin, navigate, closeLogin }: LoginPagePr
             whileTap={{ scale: 0.98 }}
             type="submit" 
             className="btn-primary" 
-            style={{ width: '100%', padding: '14px', marginTop: '10px' }}
+            disabled={loading}
+            style={{ width: '100%', padding: '14px', marginTop: '10px', opacity: loading ? 0.7 : 1, cursor: loading ? 'not-allowed' : 'pointer' }}
           >
-            {isLogin ? 'Sign In' : 'Create Account'}
+            {loading ? 'Processing...' : (isLogin ? 'Sign In' : 'Create Account')}
+          </motion.button>
+
+          <div style={{ display: 'flex', alignItems: 'center', margin: '12px 0' }}>
+            <div style={{ flex: 1, height: '1px', background: 'var(--border-main)' }}></div>
+            <span style={{ padding: '0 12px', fontSize: 12, color: 'var(--gray-400)' }}>OR</span>
+            <div style={{ flex: 1, height: '1px', background: 'var(--border-main)' }}></div>
+          </div>
+
+          <motion.button 
+            whileHover={{ scale: 1.02, translateY: -1 }}
+            whileTap={{ scale: 0.98 }}
+            type="button" 
+            onClick={handleGoogleLogin}
+            disabled={loading}
+            style={{ 
+              width: '100%', 
+              padding: '12px', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center', 
+              gap: 12, 
+              background: 'var(--white)',
+              border: '1px solid var(--border-main)',
+              borderRadius: '8px',
+              cursor: loading ? 'not-allowed' : 'pointer',
+              fontSize: 14,
+              fontWeight: 600,
+              color: 'var(--gray-700)'
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 18 18">
+              <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z" fill="#4285F4"/>
+              <path d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z" fill="#34A853"/>
+              <path d="M3.964 10.706A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.706V4.962H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.038l3.007-2.332z" fill="#FBBC05"/>
+              <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.963L3.964 7.294C4.672 5.167 6.656 3.58 9 3.58z" fill="#EA4335"/>
+            </svg>
+            Continue with Google
           </motion.button>
         </form>
 

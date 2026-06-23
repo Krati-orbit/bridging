@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import type { Page, Institute } from '../App'
-import { StarIcon, LocationIcon, FilterIcon, SearchIcon, BookmarkIcon, CompareIcon } from '../App'
+import type { Page, Institute } from '../types'
+import { StarIcon, LocationIcon, FilterIcon, SearchIcon, BookmarkIcon, CompareIcon } from '../components/Icons'
 
 const FILTERS = ['All', 'JEE', 'NEET', 'UPSC', 'Commerce', 'Foundation']
 
@@ -9,10 +9,10 @@ interface SearchPageProps {
   navigate: (page: Page, options?: { institute?: Institute, query?: string, category?: string }) => void
   initialQuery?: string
   initialCategory?: string
-  compareList: number[]
-  toggleCompare: (id: number) => void
-  savedList: number[]
-  toggleSave: (id: number) => void
+  compareList: (string | number)[]
+  toggleCompare: (id: string | number) => void
+  savedList: (string | number)[]
+  toggleSave: (id: string | number) => void
   showToast: (message: string, type?: 'success' | 'info' | 'error') => void
   institutes: Institute[]
 }
@@ -58,11 +58,11 @@ export default function SearchPage({
     <>
       <header className="page-header">
         <span className="logo-text">Bridging<span>.academy</span></span>
-        <button className="header-btn" id="btn-login-search">Login</button>
+        <button className="header-btn" id="btn-login-search" onClick={() => navigate('login')}>Login</button>
       </header>
 
       {/* Search input */}
-      <div style={{ padding: '0 20px 12px', background: 'white' }} className="search-input-outer">
+      <div style={{ padding: '0 20px 12px', background: 'var(--bg-card)' }} className="search-input-outer">
         <div className="search-input-wrap" style={{ border: '1.5px solid var(--gray-200)' }}>
           <SearchIcon />
           <input
@@ -132,14 +132,19 @@ export default function SearchPage({
               <div className="result-card-img-wrap">
                 <div
                   className="result-card-img-placeholder"
-                  style={{ background: inst.gradient }}
+                  style={{ 
+                    background: inst.imageUrl ? `url(${inst.imageUrl}) center/cover no-repeat` : inst.gradient,
+                    overflow: 'hidden'
+                  }}
                 >
-                  <motion.span 
-                    style={{ fontSize: 56 }}
-                    whileHover={{ rotate: 10, scale: 1.1 }}
-                  >
-                    {inst.emoji}
-                  </motion.span>
+                  {!inst.imageUrl && (
+                    <motion.span 
+                      style={{ fontSize: 56 }}
+                      whileHover={{ rotate: 10, scale: 1.1 }}
+                    >
+                      {inst.emoji}
+                    </motion.span>
+                  )}
                 </div>
                 
                 <div className="result-card-actions">

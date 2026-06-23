@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { BadgeCheck, Star, Zap, Users, Award } from 'lucide-react';
+import { BadgeCheck, Zap, Award, Star, PlayCircle, BookOpen } from 'lucide-react';
 
 interface BadgeProps {
   text: string;
@@ -42,12 +42,12 @@ const Badge = ({ text, icon, color, initialPos, delay = 0 }: BadgeProps) => {
         alignItems: 'center',
         gap: '10px',
         padding: '10px 16px',
-        background: 'rgba(255, 255, 255, 0.7)',
+        background: 'var(--bg-card)',
         backdropFilter: 'blur(12px)',
         WebkitBackdropFilter: 'blur(12px)',
-        border: '1px solid rgba(255, 255, 255, 0.3)',
+        border: '1px solid var(--border-main)',
         borderRadius: '20px',
-        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.08)',
+        boxShadow: 'var(--shadow-md)',
         cursor: 'grab',
         userSelect: 'none'
       }}
@@ -67,7 +67,7 @@ const Badge = ({ text, icon, color, initialPos, delay = 0 }: BadgeProps) => {
       <span style={{ 
         fontSize: '14px', 
         fontWeight: 600, 
-        color: '#1e293b',
+        color: 'var(--text-main)',
         whiteSpace: 'nowrap'
       }}>
         {text}
@@ -79,39 +79,46 @@ const Badge = ({ text, icon, color, initialPos, delay = 0 }: BadgeProps) => {
 export const FloatingElements = () => {
   const stickers = [
     {
-      text: "Verified Faculty",
+      text: "Verified Institutes",
       icon: <BadgeCheck size={18} />,
-      color: "#4f46e5",
-      initialPos: { top: '15%', left: '8%' },
+      color: "#10b981",
+      initialPos: { top: '15%', left: '10%' },
       delay: 0
     },
     {
-      text: "Top Results",
-      icon: <Award size={18} />,
+      text: "Fee Transparency",
+      icon: <Zap size={18} />,
       color: "#f59e0b",
-      initialPos: { top: '22%', right: '12%' },
+      initialPos: { top: '25%', right: '12%' },
       delay: 1
     },
     {
-      text: "Zero Fee Demo",
-      icon: <Zap size={18} />,
-      color: "#10b981",
-      initialPos: { bottom: '25%', left: '12%' },
-      delay: 2
-    },
-    {
-      text: "Agra's Best",
-      icon: <Star size={18} />,
-      color: "#ec4899",
-      initialPos: { bottom: '30%', right: '15%' },
+      text: "Student Success",
+      icon: <Award size={18} />,
+      color: "#4f46e5",
+      initialPos: { bottom: '30%', left: '15%' },
       delay: 0.5
     },
     {
-      text: "10k+ Students",
-      icon: <Users size={18} />,
-      color: "#06b6d4",
-      initialPos: { top: '45%', right: '5%' },
+      text: "Top Faculty",
+      icon: <Star size={18} />,
+      color: "#ec4899",
+      initialPos: { bottom: '25%', right: '18%' },
       delay: 1.5
+    },
+    {
+      text: "Free Demo Classes",
+      icon: <PlayCircle size={18} />,
+      color: "#06b6d4",
+      initialPos: { top: '50%', left: '5%' },
+      delay: 0.8
+    },
+    {
+      text: "Scholarships",
+      icon: <BookOpen size={18} />,
+      color: "#8b5cf6",
+      initialPos: { top: '65%', right: '8%' },
+      delay: 1.2
     }
   ];
 

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import type { Page, Institute } from '../App'
-import { StarIcon, LocationIcon, SearchIcon, MapIcon } from '../App'
+import type { Page, Institute } from '../types'
+import { StarIcon, LocationIcon, SearchIcon, MapIcon } from '../components/Icons'
 
 const CheckCircleIcon = () => (
   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -80,7 +80,7 @@ export default function HomePage({ navigate, showToast, institutes }: HomePagePr
       {/* Mobile-only header */}
       <header className="page-header">
         <span className="logo-text">Bridging<span>.academy</span></span>
-        <button className="header-btn" id="btn-login">Login</button>
+        <button className="header-btn" id="btn-login" onClick={() => navigate('login')}>Login</button>
       </header>
 
       {/* Hero */}
@@ -104,13 +104,13 @@ export default function HomePage({ navigate, showToast, institutes }: HomePagePr
               Fast, reliable mentor discovery and institute matching. From initial counseling to your final selection, we connect you to top educators.
             </p>
             
-            <div className="hero-cta-group">
-              <button className="btn-orange" onClick={() => navigate('search')}>
+            <div className="hero-cta-group" style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', justifyContent: 'center' }}>
+              <button className="btn-primary" onClick={() => navigate('search')} style={{ background: 'var(--primary)', boxShadow: '0 8px 24px rgba(16, 185, 129, 0.4)', padding: '16px 32px' }}>
                 Find Institutes &rarr;
               </button>
-              <button className="btn-outline-dark" onClick={() => {
+              <button className="btn-outline" onClick={() => {
                 document.getElementById('categories')?.scrollIntoView({ behavior: 'smooth' })
-              }}>
+              }} style={{ borderColor: 'var(--white)', color: 'var(--white)', padding: '16px 32px' }}>
                 Explore Subjects
               </button>
             </div>
@@ -183,9 +183,10 @@ export default function HomePage({ navigate, showToast, institutes }: HomePagePr
                 </button>
               </div>
               <button
-                className="btn-blue-solid"
+                className="btn-primary"
                 id="btn-search"
                 onClick={handleSearch}
+                style={{ width: '100%', padding: '16px', background: 'var(--primary)' }}
               >
                 Search Institutes
               </button>
@@ -272,14 +273,14 @@ export default function HomePage({ navigate, showToast, institutes }: HomePagePr
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
           <p className="section-title">Featured Institutes</p>
           <span
-            className="badge badge-orange"
-            style={{ cursor: 'pointer' }}
+            className="badge badge-outline"
+            style={{ cursor: 'pointer', borderColor: 'var(--primary)', color: 'var(--primary)' }}
             onClick={() => navigate('search')}
           >
             View All
           </span>
         </div>
-        <p className="section-sub">Excellence and results you can trust</p>
+        <p className="section-sub" style={{ color: 'var(--text-muted)' }}>Excellence and results you can trust</p>
 
         <motion.div 
           className="institutes-grid"
@@ -315,14 +316,19 @@ export default function HomePage({ navigate, showToast, institutes }: HomePagePr
             >
               <div
                 className="institute-card-img-placeholder"
-                style={{ background: inst.gradient }}
+                style={{ 
+                  background: inst.imageUrl ? `url(${inst.imageUrl}) center/cover no-repeat` : inst.gradient,
+                  overflow: 'hidden'
+                }}
               >
-                <motion.span 
-                  style={{ fontSize: 52 }}
-                  whileHover={{ rotate: 10, scale: 1.1 }}
-                >
-                  {inst.emoji}
-                </motion.span>
+                {!inst.imageUrl && (
+                  <motion.span 
+                    style={{ fontSize: 52 }}
+                    whileHover={{ rotate: 10, scale: 1.1 }}
+                  >
+                    {inst.emoji}
+                  </motion.span>
+                )}
               </div>
               <div className="institute-card-body">
                 <div className="institute-card-top">
@@ -372,7 +378,7 @@ export default function HomePage({ navigate, showToast, institutes }: HomePagePr
             Our experts will find the best coaching institutes near you based on your preferences and budget.
           </p>
         </div>
-        <button className="cta-btn" id="btn-free-consult">
+        <button className="cta-btn" id="btn-free-consult" onClick={() => showToast('Connecting to a counselor...', 'info')}>
           ✨ Get Free Consultation
         </button>
       </div>
@@ -399,7 +405,7 @@ export default function HomePage({ navigate, showToast, institutes }: HomePagePr
         </div>
         <div className="email-subscribe">
           <input id="input-email" type="email" placeholder="Email address" />
-          <button id="btn-subscribe">Join</button>
+          <button id="btn-subscribe" onClick={() => showToast('Subscribed successfully!', 'success')}>Join</button>
         </div>
       </div>
 
